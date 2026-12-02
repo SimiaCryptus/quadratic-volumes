@@ -36,6 +36,7 @@ describe('1. split gain is a KL divergence', () => {
 describe('2. multiway identity', () => {
   it('sum n_j log2(mu(D)/mu(R_j)) - N H(P) = N KL(P||Q)', () => {
     const rng = makeRng(777);
+     let maxErr = 0;
     for (let trial = 0; trial < 100; trial++) {
       const k = 2 + rng.int(6);
       const ns = [], vs = [];
@@ -52,8 +53,11 @@ describe('2. multiway identity', () => {
       let H = 0;
       for (const p of P) H -= p * log2(p);
       lhs -= N * H;
-      assertClose(lhs, N * klBits(P, Q), 1e-7, `k=${k}`);
+       const err = Math.abs(lhs - N * klBits(P, Q));
+       maxErr = Math.max(maxErr, err);
+       assert(err < 1e-7, `trial ${trial} (k=${k}): |Δ| = ${err}`);
     }
+     note(`100 random partitions (k = 2..7), max |Δ| = ${maxErr.toExponential(2)} bits`);
   });
 });
 

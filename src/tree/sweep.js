@@ -1,12 +1,20 @@
 // Threshold sweep for one candidate field: counts from the points, measures
-// from a single shared FieldBoxTree sweep, gains as intervals. One-sided
+// from a single shared integrator sweep, gains as intervals. One-sided
 // thresholds and two-sided slabs come out of the same sweep (idea.md §9).
 //
 // M5: a candidate is a *state* that can be re-evaluated after refinement,
 // so the racing loop (tree/race.js) can spend geometry only where contested.
+//
+// The shared sweep is one of:
+//   FieldBoxTree     certified box subdivision (method 'boxes')
+//   MonteCarloSweep  shared sample, anytime-valid intervals ('monteCarlo')
+//   PolytopeSweep    exact, linear region + linear field only ('polytope');
+//                    non-linear candidates fall back to FieldBoxTree.
 
 import { gainInterval, kt } from '../core/codelength.js';
 import { FieldBoxTree } from '../geometry/fieldBoxTree.js';
+import { PolytopeSweep } from '../geometry/polytope.js';
+import { MonteCarloSweep } from '../geometry/monteCarlo.js';
 import { splitCost } from '../core/ledger.js';
 import { constraint } from '../geometry/region.js';
 
@@ -43,6 +51,26 @@ function fieldValues(points, idx, f, d) {
   return z;
 }
 
+/** Choose the shared-sweep integrator for (region, field). */
+export function makeIntegrator(region, f, {
+  method = 'boxes', treeOpts = {}, mcOpts = {}, numQueries = 1,
+} = {}) {
+  if (method === 'polytope' && PolytopeSweep.supports(region, f)) {
+    return new PolytopeSweep(region, f);
+  }
+  if (method === 'monteCarlo') {
+    // Union bound over every VL / VR query this candidate will answer.
+    const delta = (mcOpts.delta ?? 1e-3) / Math.max(1, 2 * numQueries);
+    return new MonteCarloSweep(region, f, {
+      minWidth: treeOpts.minWidth,
+      coverBoxes: treeOpts.initialBoxes ?? 2000,
+      ...mcOpts,
+      delta,
+    });
+  }
+  return new FieldBoxTree(region, f, treeOpts);
+}
+
 /**
  * Build a refinable candidate state for one field.
  *
@@ -54,6 +82,7 @@ export function prepareCandidate({
   cand, points, idx, scoreIdx = idx, proposeIdx = idx, region, d = 3, vEps,
   numFamilies, protocol, treeOpts = {}, maxThresholds = 32,
   slabs = false, maxSlabKnots = 12, complexityMultiplier = 1,
+  method = 'boxes', mcOpts = {},
 }) {
   const f = cand.field;
   const propSorted = Float64Array.from(fieldValues(points, proposeIdx, f, d)).sort();
@@ -71,7 +100,9 @@ export function prepareCandidate({
   }
   const allT = slabs ? [...ts, ...knots] : ts;
 
-  const tree = new FieldBoxTree(region, f, treeOpts);
+  const numQueries = ts.length + (knots.length * (knots.length - 1)) / 2;
+  const tree = makeIntegrator(region, f, { method, treeOpts, mcOpts, numQueries });
+  const integrator = tree.method || 'boxes';
   const n = scoreSorted.length;
   const base = {
     protocol,
@@ -102,7 +133,7 @@ export function prepareCandidate({
         nL, nR, VL, VR, vEps, branchBits: kt(nL, nR), cSplit: costOne,
       });
       consider(g, () => ({
-        gain: g, cost: costOne, t, t2: null, nL, nR, tree,
+        gain: g, cost: costOne, t, t2: null, nL, nR, tree, integrator,
         family: cand.family,
         label: `${cand.label ?? cand.family} < ${t.toFixed(4)}`,
         constraint: constraint(f, 'lt', t),
@@ -119,7 +150,7 @@ export function prepareCandidate({
           nL, nR, VL, VR, vEps, branchBits: kt(nL, nR), cSplit: costSlab,
         });
         consider(g, () => ({
-          gain: g, cost: costSlab, t: t1, t2, nL, nR, tree,
+          gain: g, cost: costSlab, t: t1, t2, nL, nR, tree, integrator,
           family: cand.family,
           label: `${t1.toFixed(4)} <= ${cand.label ?? cand.family} < ${t2.toFixed(4)}`,
           constraint: constraint(f, 'slabIn', t1, t2),
@@ -135,6 +166,7 @@ export function prepareCandidate({
     kind: 'field',
     family: cand.family,
     label: cand.label ?? cand.family,
+    integrator,
     get frozen() { return frozen; },
     evaluate,
     refine(budget) {

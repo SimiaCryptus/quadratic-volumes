@@ -163,6 +163,17 @@ trade-off between model size and compression.
 There is also a [test suite](tests.html) — the identities, the bounds, and
 the behavioural claims, all executable. If something the method depends on
 is false, the suite is designed to say so rather than hide it.
+### Volume integrators
+The codec only ever asks for volume *intervals*, so the integrator is a
+swappable part (left panel, **volume integrator**):
+- **certified boxes** (default) — adaptive subdivision; IN boxes bank into
+   the lower bound, UNKNOWN boxes are the remaining doubt.
+- **Monte Carlo** — samples only the uncertain part of a coarse certified
+   cover and reports anytime-valid confidence intervals, so the race may
+   keep sampling where it is contested. Results are marked *probabilistic*.
+- **exact polytope** — exact volume of box ∩ half-spaces. Linear rules
+   only (axis, affinePCA, tightBox, and slabs of these); curved candidates
+   automatically fall back to certified boxes.
 
 ---
 

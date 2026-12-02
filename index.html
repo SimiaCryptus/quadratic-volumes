@@ -54,6 +54,14 @@
               <option value="conditional">two-stage conditional</option>
             </select>
           </label>
+           <label title="How region volumes are integrated. boxes: certified adaptive subdivision. monteCarlo: sampling from a coarse certified cover, with anytime-valid (probabilistic) intervals. polytope: exact volume, linear rules only; curved candidates fall back to boxes.">volume integrator
+             <select id="integrator">
+               <option value="boxes">certified boxes</option>
+               <option value="monteCarlo">Monte Carlo</option>
+               <option value="polytope">exact polytope (linear only)</option>
+             </select>
+           </label>
+           <label title="Monte Carlo only: initial samples per candidate; racing draws more where intervals are contested.">MC samples <input id="mcSamples" type="number" value="4000" step="1000" /></label>
           <label title="Total box subdivisions the racing loop may spend per node before it must decide.">race budget (boxes) <input id="raceBudget" type="number" value="8000" step="500" /></label>
           <label title="Boxes refined per racing round for the single most contested candidate.">race step <input id="raceStep" type="number" value="750" step="50" /></label>
           <label title="Scales the price of every split. Raise it to demand stronger evidence; this traces the bits-vs-model-bits curve.">complexity × <input id="complexityMultiplier" type="number" value="1" step="0.25" /></label>

@@ -15,6 +15,8 @@ export const DEFAULTS = {
     showSamples: true,
     sampleCount: 8000,
   protocol: 'fullSample',
+   integrator: 'boxes',     // 'boxes' | 'monteCarlo' | 'polytope'
+   mcSamples: 4000,
   raceBudget: 8000,
   raceStep: 750,
   complexityMultiplier: 1,

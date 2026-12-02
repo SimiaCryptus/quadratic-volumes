@@ -58,6 +58,8 @@ $('N').value = cfg.N;
 $('maxDepth').value = cfg.maxDepth;
 $('epsK').value = cfg.epsK;
 $('protocol').value = cfg.protocol;
+$('integrator').value = cfg.integrator || 'boxes';
+$('mcSamples').value = cfg.mcSamples ?? 4000;
 $('raceBudget').value = cfg.raceBudget;
 $('raceStep').value = cfg.raceStep;
 $('complexityMultiplier').value = cfg.complexityMultiplier;
@@ -108,6 +110,8 @@ function collect() {
   cfg.maxDepth = +$('maxDepth').value;
   cfg.epsK = +$('epsK').value;
   cfg.protocol = $('protocol').value;
+   cfg.integrator = $('integrator').value;
+   cfg.mcSamples = +$('mcSamples').value;
   cfg.raceBudget = +$('raceBudget').value;
   cfg.raceStep = +$('raceStep').value;
   cfg.complexityMultiplier = +$('complexityMultiplier').value;
@@ -200,6 +204,7 @@ worker.onmessage = (e) => {
     `splits/leaves : ${m.stats.splits} / ${m.stats.leaves}\n` +
     `race boxes    : ${m.stats.raceBoxes} over ${m.stats.raceNodes} nodes\n` +
     `codimension   : ${m.codim}\n` +
+     `integrator    : ${m.integrator}\n` +
     `time          : ${m.stats.ms.toFixed(0)} ms\n`;
   if (m.baselines) {
     txt += '\nbaselines (test bits/pt, +model/pt)\n';

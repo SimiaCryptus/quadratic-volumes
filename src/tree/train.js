@@ -28,6 +28,9 @@ const DEFAULTS = {
   maxThresholds: 32,
   complexityMultiplier: 1,
   seed: 7,
+   integrator: 'boxes',          // 'boxes' | 'monteCarlo' | 'polytope'
+   mcSamples: 4000,              // Monte Carlo: initial samples per query set
+   mcDelta: 1e-3,                // Monte Carlo: failure probability
   onEvent: null,
 };
 
@@ -52,7 +55,8 @@ function contractionState(cand, {
   const VR = {
     lo: Math.max(0, mParent.lo - mChild.hi),
     hi: Math.max(0, mParent.hi - mChild.lo),
-    kind: 'certified',
+     kind: mChild.kind === 'probabilistic' || mParent.kind === 'probabilistic'
+       ? 'probabilistic' : 'certified',
   };
   const cost = complexityMultiplier * splitCost({
     protocol, numFamilies, gridSize: 1, numThresholds: 1,
@@ -82,6 +86,16 @@ export function trainTree(points, opts = {}) {
   const gens = resolveGenerators(o.families);
   const root = new Region(o.rootBox || unitBox(o.d));
   const rng = makeRng(o.seed);
+   // Separate stream for integrator randomness, so the holdout splits drawn
+   // from `rng` are identical whichever integrator is used.
+   const mcRng = makeRng((o.seed * 2654435761 + 97) >>> 0);
+   const measureOptsFor = () => ({
+     ...o.measureOpts,
+     method: o.integrator,
+     samples: o.mcSamples,
+     delta: o.mcDelta,
+     seed: mcRng.int(2 ** 31),
+   });
   const allIdx = o.idx ? Array.from(o.idx) : [];
   if (!o.idx) {
     const N = points.length / o.d;
@@ -95,7 +109,7 @@ export function trainTree(points, opts = {}) {
     stats.nodes++;
     o.onEvent && o.onEvent({ type: 'nodeStart', depth, n: idx.length });
     const asLeaf = () =>
-      makeLeaf({ region, idx, measure: measure(region, o.measureOpts), depth });
+       makeLeaf({ region, idx, measure: measure(region, measureOptsFor()), depth });
 
     if (idx.length < o.nMin || depth >= o.maxDepth) return asLeaf();
 
@@ -122,7 +136,7 @@ export function trainTree(points, opts = {}) {
       if (c.special === 'contract') {
         states.push(contractionState(c, {
           region, idx, nScore: scoreIdx.length, vEps: o.vEps, numFamilies,
-          protocol: o.protocol, measureOpts: o.measureOpts,
+           protocol: o.protocol, measureOpts: measureOptsFor(),
           complexityMultiplier: o.complexityMultiplier,
         }));
       } else {
@@ -131,6 +145,12 @@ export function trainTree(points, opts = {}) {
           vEps: o.vEps, numFamilies, protocol: o.protocol,
           treeOpts: o.treeOpts, maxThresholds: o.maxThresholds,
           slabs: o.slabs, complexityMultiplier: o.complexityMultiplier,
+           method: o.integrator,
+           mcOpts: {
+             seed: mcRng.int(2 ** 31),
+             delta: o.mcDelta,
+             initialSamples: o.mcSamples,
+           },
         });
         if (st) states.push(st);
       }

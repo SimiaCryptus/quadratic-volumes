@@ -9,7 +9,7 @@ import { trainTree } from '../tree/train.js';
 import { evaluate, descend } from '../tree/evaluate.js';
 import { profile, estimatedCodim } from '../tree/profile.js';
 import { recover } from '../tree/recovery.js';
-import { sampleFromTree } from '../tree/sample.js';
+import { sampleFromTreeDetailed } from '../tree/sample.js';
 import { mdlHistogram } from '../baselines/mdlHistogram.js';
 import { kdeBaseline } from '../baselines/kde.js';
 import {
@@ -27,6 +27,8 @@ function trainOnce(xs, cfg, vEps, trainIdx, onEvent, multiplier) {
     slabs: cfg.slabs !== false,
     protocol: cfg.protocol || 'fullSample',
     holdoutFrac: cfg.protocol === 'conditional' ? 0.5 : 0.5,
+     integrator: cfg.integrator || 'boxes',
+     mcSamples: cfg.mcSamples ?? 4000,
     complexityMultiplier: multiplier,
     measureOpts: { maxBoxes: 40000, minWidth: 1 / 64, collect: true },
     treeOpts: { maxBoxes: 60000, minWidth: 1 / 64, initialBoxes: 4000 },
@@ -127,11 +129,19 @@ self.onmessage = (e) => {
     const { boxes, boxLeafIds } = collectLeafBoxes(tree);
     const points = Float32Array.from(xs);
     const counts = countNodes(tree);
-     const sampled = sampleFromTree(
+     const sieve = sampleFromTreeDetailed(
        tree,
        Math.max(0, Math.round(cfg.sampleCount ?? 8000)),
        makeRng(cfg.seed + 7717)
      );
+     const sampled = sieve.points;
+     postMessage({
+       type: MSG.PROGRESS,
+       text: `sieve: ${sieve.stats.drawn}/${sieve.stats.requested} pts over ` +
+             `${sieve.stats.leaves} leaves, acceptance ` +
+             `${(100 * sieve.stats.acceptance).toFixed(1)}%` +
+             (sieve.stats.shortfall ? `, shortfall ${sieve.stats.shortfall}` : ''),
+     });
 
     postMessage(
       {
@@ -149,6 +159,7 @@ self.onmessage = (e) => {
         codim: estimatedCodim(paths),
         recovery: recover(tree, ds.truth),
         baseline: 3 * cfg.epsK,
+         integrator: cfg.integrator || 'boxes',
       },
        [points.buffer, leafIds.buffer, boxes.buffer, boxLeafIds.buffer,
         sampled.buffer]

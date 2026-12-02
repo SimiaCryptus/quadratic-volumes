@@ -1,15 +1,24 @@
-// Certified measure oracle by adaptive box subdivision (idea.md §5.2).
-// Every answer is an interval tagged with its provenance.
+// Measure oracle (idea.md §5). Every answer is an interval tagged with its
+// provenance. Three integrators share the interface:
+//
+//   method 'boxes'      certified adaptive box subdivision (§5.2), default
+//   method 'monteCarlo' sampling with anytime-valid intervals (§5.7)
+//   method 'polytope'   exact volume; linear rules only, else falls back
+//                       to 'boxes' (result tagged fallback: 'polytope')
 
 import { MaxHeap } from '../core/heap.js';
 import { bisect, boxMaxWidth, boxVolume } from './box.js';
 import { IN, OUT, UNKNOWN, constraintStatus } from './region.js';
+import { measurePolytope, isPolytopeRegion } from './polytope.js';
+import { measureMC } from './monteCarlo.js';
 
 const DEFAULTS = {
   maxBoxes: 20000,     // subdivision budget (boxes created)
   minWidth: 1 / 1024,  // resolution floor on box side length
   collect: false,      // return the IN / UNKNOWN box lists
 };
+
+export const METHODS = ['boxes', 'monteCarlo', 'polytope'];
 
 /** Classify a box against its still-active constraints. */
 export function classify(constraints, active, box) {
@@ -23,10 +32,10 @@ export function classify(constraints, active, box) {
 }
 
 /**
- * Bounds on mu(region). Returns
+ * Certified bounds on mu(region) by box subdivision. Returns
  * { lo, hi, kind:'certified', boxesIn, boxesUnknown, created }.
  */
-export function measure(region, opts = {}) {
+export function measureBoxes(region, opts = {}) {
   const o = { ...DEFAULTS, ...opts };
   const cons = region.constraints;
   const heap = new MaxHeap();
@@ -81,15 +90,43 @@ export function measure(region, opts = {}) {
   };
 }
 
+/**
+ * Bounds on mu(region) using opts.method (default 'boxes').
+ * Monte Carlo opts: samples, delta, seed, coverBoxes.
+ */
+export function measure(region, opts = {}) {
+  const method = opts.method || 'boxes';
+  if (method === 'polytope') {
+    if (isPolytopeRegion(region)) {
+      const exact = measurePolytope(region);
+      if (!opts.collect) return exact;
+      // Exact numbers; boxes only for visualization and the sieve.
+      const vis = measureBoxes(region, opts);
+      return {
+        ...exact,
+        boxesIn: vis.boxesIn,
+        boxesUnknown: vis.boxesUnknown,
+        created: vis.created,
+      };
+    }
+    return { ...measureBoxes(region, opts), method: 'boxes', fallback: 'polytope' };
+  }
+  if (method === 'monteCarlo') return measureMC(region, opts);
+  if (method !== 'boxes') throw new Error('unknown integration method ' + method);
+  return { ...measureBoxes(region, opts), method: 'boxes' };
+}
+
 /** Bounds on mu(A ∩ B) / mu(B), with interval arithmetic on the ratio. */
 export function conditional(regionA, regionB, opts = {}) {
   const ab = measure(regionA.withAll(regionB.constraints), opts);
   const b = measure(regionB, opts);
-  if (b.hi <= 0) return { lo: 0, hi: 1, kind: 'certified' };
+  const kind = ab.kind === 'probabilistic' || b.kind === 'probabilistic'
+    ? 'probabilistic' : 'certified';
+  if (b.hi <= 0) return { lo: 0, hi: 1, kind };
   return {
     lo: b.hi > 0 ? ab.lo / b.hi : 0,
     hi: b.lo > 0 ? Math.min(1, ab.hi / b.lo) : 1,
-    kind: 'certified',
+    kind,
   };
 }
 
