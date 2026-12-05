@@ -35,10 +35,14 @@ export function boxMaxWidth(b) {
 }
 
 export function longestAxis(b) {
-  let a = 0, w = -Infinity;
+  let a = 0,
+    w = -Infinity;
   for (let i = 0; i < b.lo.length; i++) {
     const wi = b.hi[i] - b.lo[i];
-    if (wi > w) { w = wi; a = i; }
+    if (wi > w) {
+      w = wi;
+      a = i;
+    }
   }
   return a;
 }
@@ -46,11 +50,16 @@ export function longestAxis(b) {
 /** Bisect along `axis` (default: longest edge). Returns [lower, upper]. */
 export function bisect(b, axis = longestAxis(b)) {
   const mid = 0.5 * (b.lo[axis] + b.hi[axis]);
-  const lo1 = Float64Array.from(b.lo), hi1 = Float64Array.from(b.hi);
-  const lo2 = Float64Array.from(b.lo), hi2 = Float64Array.from(b.hi);
+  const lo1 = Float64Array.from(b.lo),
+    hi1 = Float64Array.from(b.hi);
+  const lo2 = Float64Array.from(b.lo),
+    hi2 = Float64Array.from(b.hi);
   hi1[axis] = mid;
   lo2[axis] = mid;
-  return [{ lo: lo1, hi: hi1 }, { lo: lo2, hi: hi2 }];
+  return [
+    { lo: lo1, hi: hi1 },
+    { lo: lo2, hi: hi2 },
+  ];
 }
 
 /** All 2^d corners, as Float64Arrays. */

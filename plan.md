@@ -27,14 +27,14 @@ Stack: plain HTML, modular ES6 (native `import`, no bundler), three.js loaded th
 
 Each dataset module exports the following:
 
-~~~js
+```js
 export default {
   id, name, description,
   params: { /* name: {value, min, max, step} */ },
   generate(params, rng) -> Float64Array (N*3, already in [0,1]^3),
   truth?: { relations: [...], codim: number | "varies" }  // for recovery scoring
 }
-~~~
+```
 
 ### 2.1 Bilogistic ribbon (headline)
 
@@ -52,17 +52,20 @@ Taken literally with `r ∈ [0,1]`, both maps collapse to 0, so the literal form
 The defaults are `r0 = 2.8` and `r1 = 4.0`. The "reversed" map runs the bifurcation cascade backwards along `s`.
 
 A `mode` switch offers three choices:
+
 - `normalized` (default),
 - `literal` (the formula exactly as written, with an `r` range control, kept for honesty),
 - `custom` (separate `r` ranges for each map).
 
 Generation:
+
 - Choose `s` either on a grid of `S` slices or uniformly at random. Use random by default, which avoids lattice artifacts that the tree would happily "explain".
 - For each `s`, iterate from independent random `x0` and `y0` for `burn = 1000` steps. Then emit `M` consecutive iterates.
 - Use independent initial conditions for `x` and `y`. At `s = 0.5`, both maps share a parameter, so a shared initial condition would synchronize them onto the diagonal. The diagonal is itself an interesting optional feature (`sync` toggle).
 - Optional measurement noise `σ` (default 0) and optional dithering to the resolution cell.
 
 Why it is a good test, and what the tree should find:
+
 - Where both maps sit at fixed points, the cloud is a **1D curve**, for example `x = 1 − 1/R(1−s)`, so the codimension is 2.
 - Where one map is periodic and the other chaotic, it is a set of **2D sheets** (codimension 1).
 - Where both maps are chaotic, it is a 2D patch, a product of attractor supports, with fractal holes.
@@ -72,20 +75,20 @@ Why it is a good test, and what the tree should find:
 
 ### 2.2 Supporting gallery
 
-| id | cloud | purpose |
-|---|---|---|
-| `uniform` | uniform in cube | **null control**: tree must make ~0 splits |
-| `blob` | 98% in a ball of 1% volume + 2% uniform | the §3.3 worked example (~6.37 bits/pt) |
-| `noisy-plane` | slab around `z = 0.3 + 0.4x − 0.2y`, width w | 3D analogue of §7.2; affine-slab recovery |
-| `shell` | noisy sphere shell | quadratic slab recovery |
-| `torus` | noisy torus | quartic: tests what quadratic generators do with it |
-| `helix` | noisy helix | codim-2 curve, needs ≥2 constraints |
-| `gmm` | 3-component Gaussian mixture | diffuse density: expect tiling, not laws |
-| `lorenz` | Lorenz attractor (RK4) | fractal-ish 2D-sheet structure |
-| `rossler` | Rössler attractor | thin folded band |
-| `thomas` | Thomas cyclically symmetric attractor | many lobes, stress test |
-| `henon-sweep` | Hénon map swept over `a` (like bilogistic) | second bifurcation ribbon |
-| `swiss-roll` | swiss roll | curved 2D sheet |
+| id            | cloud                                        | purpose                                             |
+| ------------- | -------------------------------------------- | --------------------------------------------------- |
+| `uniform`     | uniform in cube                              | **null control**: tree must make ~0 splits          |
+| `blob`        | 98% in a ball of 1% volume + 2% uniform      | the §3.3 worked example (~6.37 bits/pt)             |
+| `noisy-plane` | slab around `z = 0.3 + 0.4x − 0.2y`, width w | 3D analogue of §7.2; affine-slab recovery           |
+| `shell`       | noisy sphere shell                           | quadratic slab recovery                             |
+| `torus`       | noisy torus                                  | quartic: tests what quadratic generators do with it |
+| `helix`       | noisy helix                                  | codim-2 curve, needs ≥2 constraints                 |
+| `gmm`         | 3-component Gaussian mixture                 | diffuse density: expect tiling, not laws            |
+| `lorenz`      | Lorenz attractor (RK4)                       | fractal-ish 2D-sheet structure                      |
+| `rossler`     | Rössler attractor                            | thin folded band                                    |
+| `thomas`      | Thomas cyclically symmetric attractor        | many lobes, stress test                             |
+| `henon-sweep` | Hénon map swept over `a` (like bilogistic)   | second bifurcation ribbon                           |
+| `swiss-roll`  | swiss roll                                   | curved 2D sheet                                     |
 
 Each dataset that has a known relation declares it in `truth`. The recovery scorer can then compare the accepted constraints against the generating law.
 
@@ -93,7 +96,7 @@ Each dataset that has a known relation declares it in `truth`. The recovery scor
 
 ## 3. Architecture and files
 
-~~~
+```
 index.html                 # layout, import map (three@0.160.x, OrbitControls)
 tests.html                 # browser test runner page
 styles.css
@@ -171,9 +174,10 @@ tests/
   sweep.test.js
   tree.test.js
   datasets.test.js
-~~~
+```
 
 Design rules:
+
 - **Pure core.** Everything under `core/`, `geometry/`, `generators/`, `tree/`, `baselines/`, and `overlap/` is DOM-free. It can be imported by the worker, the tests, and (later) Node.
 - **Typed arrays at hot spots.** The box pools in `fieldBoxTree` use struct-of-arrays `Float64Array`s with free lists, and corners are stored per box (8 values).
 - **Interval values carry provenance.** Every interval is `{lo, hi, kind: "certified" | "probabilistic", delta?}`, as §5.7 of the idea requires.
@@ -208,16 +212,16 @@ All quantities are in bits.
 
 A `Region` is the root box together with a list of constraints `(fieldRef, kind, t)`. Here `kind ∈ {lt, ge, slabIn, slabOut}`. Every field implements:
 
-~~~js
+```js
 range(box, ctx) -> {lo, hi}   // certified enclosure of f over box
 eval(x)                        // scalar
-~~~
+```
 
 - **Affine:** returns `f(m) ± Σ|a_i| h_i`, which is exact.
 - **Quadratic:** classifies `H` once, using a 3×3 eigendecomposition.
-  - *Convex:* the upper bound is the maximum over the 8 corners. The lower bound is the tangent plane at the center, then the exact box-QP when that is inconclusive. In 3D the box-QP is solved exactly by enumerating faces, edges, and the interior; this is cheap and exact.
-  - *Concave:* the mirror image of the convex case.
-  - *Indefinite:* uses the DC split `H = H+ − H−` from the eigendecomposition.
+  - _Convex:_ the upper bound is the maximum over the 8 corners. The lower bound is the tangent plane at the center, then the exact box-QP when that is inconclusive. In 3D the box-QP is solved exactly by enumerating faces, edges, and the interior; this is cheap and exact.
+  - _Concave:_ the mirror image of the convex case.
+  - _Indefinite:_ uses the DC split `H = H+ − H−` from the eigendecomposition.
   - Corners are inherited from the parent box. New corners are computed with the incremental update `q(x+δe_k) = q + δ∂_k q + ½δ²H_kk`, with the gradient cached.
 - **RBF:** uses separable `d²min`/`d²max` per center with sign-aware sums. It maintains a per-box active-center list, so centers with `|c_i| e^{−γ d²min} < τ` are folded into an error term that the children inherit.
 - **Taylor fallback:** gives `f(m) + ∇f(m)·(x−m)` plus a remainder bound. The remainder comes from the Hessian bound, which is exact for quadratics and bounded per center for RBFs. It is tried before subdividing any box that is UNKNOWN only because of an RBF.
@@ -225,6 +229,7 @@ eval(x)                        // scalar
 ### 5.2 `oracle.measure(region, opts)`
 
 This runs subdivision with IN/OUT/UNKNOWN tags. Two rules apply:
+
 - **Constraint dropping:** a box stores only its still-active constraints.
 - **Stopping:** subdivision stops at side length `eps` or at the box budget.
 
@@ -233,6 +238,7 @@ It returns `{V−, V+, boxesIN, boxesUNK}`. Results are cached per leaf so they 
 ### 5.3 `FieldBoxTree` (the shared sweep, §9)
 
 A `FieldBoxTree` is built once per `(node region N, candidate field f)`. Its leaf boxes are those that are IN or UNKNOWN with respect to `N`, and each carries `[fmin, fmax]`. To answer a threshold `t`:
+
 - `VL−(t) = Σ μ(B)` over boxes that are IN with respect to `N` and have `fmax < t`;
 - `VL+(t) = Σ μ(B)` over all boxes with `fmin < t`.
 
@@ -272,6 +278,7 @@ The reference samples for contrast fitting come from the node's cached IN/UNKNOW
 ## 7. Training (`tree/train.js`)
 
 Training is written as a **generator function**, `function* trainNode(...)`. It yields events, so the worker can stream progress and the UI can single-step:
+
 - `nodeStart`,
 - `candidatesProposed`,
 - `sweepDone`,
@@ -280,6 +287,7 @@ Training is written as a **generator function**, `function* trainNode(...)`. It 
 - `nodeEnd`.
 
 Per node:
+
 1. Stop if `n < nMin`, the depth is at least `maxDepth`, or the global box budget is exhausted.
 2. Split the node's points into fitting and holdout sets. The default fraction is 0.5, seeded.
 3. For each family and grid point:
@@ -310,11 +318,13 @@ Per node:
 ## 8. Visualization and UI
 
 The layout has three regions:
+
 - **Left panel:** dataset and parameters, generator families on/off, accounting protocol, `eps`, budgets, and seed. Buttons: **Generate**, **Train**, **Step node**, **Step race**, **Reset**.
 - **Center:** the three.js viewport with OrbitControls and the unit-cube frame.
 - **Right panel:** the tree outline, ledger, race view, and profile.
 
 Layers (all toggleable):
+
 - **Points.** These can be colored by leaf id, by `log2 f̂` (density), or by residual bits. Points in the selected node are highlighted.
 - **Leaf volumes.** An `InstancedMesh` of IN boxes uses a translucent fill in the leaf color. UNKNOWN boxes are drawn as wireframe; they make the certified gap literally visible.
 - **Split surfaces.**
@@ -323,6 +333,7 @@ Layers (all toggleable):
 - **Selected node.** Shows the parent region, the candidate surfaces (ghosted), and the winner (solid).
 
 Panels:
+
 - **Ledger.** A stacked bar of bits per point:
   - 30 (no model) → path + residual + model.
   - Totals are shown for train and test.
@@ -341,6 +352,7 @@ Panels:
 The tests are deterministic and seeded, and each test prints the numbers it checks.
 
 **Code length identities**
+
 1. **KL identity.** For random `(nL, nR, VL, VR)`, check that `nlog2VP − nL log2VL − nR log2VR − nH2 = n·KL(p‖q)` to within 1e-9.
 2. **Multiway identity.** Check the §3.3 multiway form on random partitions.
 3. **Blob example.** Check that the per-point gain is `6.37 ± 0.01`.
@@ -348,44 +360,28 @@ The tests are deterministic and seeded, and each test prints the numbers it chec
 5. **KT.** Check the exact small-`n` values against direct products, check that `kt ≈ nH2 + ½log2 n + O(1)` as `n` grows, and check that `kt(n, 0)` is finite.
 6. **Piecewise-uniform equivalence (§3.2).** On a fixed tree, check that the summed code length equals the NLL of `f̂` plus `N log2 v_eps`.
 
-**Oracle soundness** (property tests with random boxes and fields)
-7. **Enclosures contain samples.** For affine, quadratic (convex, concave, and indefinite), RBF, and Taylor fields, check `range(box)` against 10⁴ samples per box. Zero violations are allowed.
-8. **Affine exactness.** Check that the range equals the min and max over the vertices.
-9. **Monotone tightening.** Check that `V−` is non-decreasing and `V+` non-increasing under refinement, and that the true volume lies inside the interval for analytic cases (ball, half-space ∩ cube, ellipsoid, shell). The true volumes have closed forms or are computed by high-precision quadrature.
-10. **Corner inheritance.** Check that inherited or incremental corner values match direct evaluation to within 1e-12, and that the evaluation count for one bisection is `2^(d−1)`.
-11. **Shared sweep.** Check that `FieldBoxTree` bounds for every threshold match independent `oracle.measure` calls on the same final boxes.
-12. **Tier-4.** Check that the confidence sequences cover the true volume at a rate of at least `1−δ` over 500 seeded repeats, with optional stopping included.
+**Oracle soundness** (property tests with random boxes and fields) 7. **Enclosures contain samples.** For affine, quadratic (convex, concave, and indefinite), RBF, and Taylor fields, check `range(box)` against 10⁴ samples per box. Zero violations are allowed. 8. **Affine exactness.** Check that the range equals the min and max over the vertices. 9. **Monotone tightening.** Check that `V−` is non-decreasing and `V+` non-increasing under refinement, and that the true volume lies inside the interval for analytic cases (ball, half-space ∩ cube, ellipsoid, shell). The true volumes have closed forms or are computed by high-precision quadrature. 10. **Corner inheritance.** Check that inherited or incremental corner values match direct evaluation to within 1e-12, and that the evaluation count for one bisection is `2^(d−1)`. 11. **Shared sweep.** Check that `FieldBoxTree` bounds for every threshold match independent `oracle.measure` calls on the same final boxes. 12. **Tier-4.** Check that the confidence sequences cover the true volume at a rate of at least `1−δ` over 500 seeded repeats, with optional stopping included.
 
-**Gain intervals and racing**
-13. **Gain interval containment.** Check that `[G−, G+]` contains `G(true q)` for random volume intervals.
-14. **Convexity.** Check `G(qL)` numerically, and check that its argmin is at `pL` under the plug-in branch code.
-15. **Racing agrees with brute force.** Check that the racing winner equals the brute-force winner (all candidates refined to the floor) in more than 99% of seeded nodes. Log the disagreements; they must be near-ties.
+**Gain intervals and racing** 13. **Gain interval containment.** Check that `[G−, G+]` contains `G(true q)` for random volume intervals. 14. **Convexity.** Check `G(qL)` numerically, and check that its argmin is at `pL` under the plug-in branch code. 15. **Racing agrees with brute force.** Check that the racing winner equals the brute-force winner (all candidates refined to the floor) in more than 99% of seeded nodes. Log the disagreements; they must be near-ties.
 
-**Model behavior** (the claims themselves)
-16. **Null control.** On `uniform` with N=20k, check that the tree makes at most 1 split and that test bits/pt ≥ 30 − 0.05.
-17. **Plane law.** On `noisy-plane`, the root winner should be an affine slab. Check that the normal angle error is under 2° and the width error under 15%.
-18. **Shell.** On `shell`, check that the winner is a quadric slab and that the radius is recovered.
-19. **Helix.** On `helix`, check that the profile shows 2 large collapses before the plateau.
-20. **Overfitting guard.** With RBF enabled on `noisy-plane`, check that RBF does not win the root.
-21. **Baseline ordering.** On every structured dataset, check that test bits/pt satisfies uniform > axisDET ≥ full-family tree, compared at matched model bits. Report KDE and the MDL histogram alongside.
-22. **Bilogistic.** Check that the accepted constraints include curved fixed-point branches (`quadImplicit` or `quadEllipsoid`) and that compression is at least 10 bits/pt at the default settings. **This threshold is provisional**: calibrate it in M7 and record the calibrated value.
+**Model behavior** (the claims themselves) 16. **Null control.** On `uniform` with N=20k, check that the tree makes at most 1 split and that test bits/pt ≥ 30 − 0.05. 17. **Plane law.** On `noisy-plane`, the root winner should be an affine slab. Check that the normal angle error is under 2° and the width error under 15%. 18. **Shell.** On `shell`, check that the winner is a quadric slab and that the radius is recovered. 19. **Helix.** On `helix`, check that the profile shows 2 large collapses before the plateau. 20. **Overfitting guard.** With RBF enabled on `noisy-plane`, check that RBF does not win the root. 21. **Baseline ordering.** On every structured dataset, check that test bits/pt satisfies uniform > axisDET ≥ full-family tree, compared at matched model bits. Report KDE and the MDL histogram alongside. 22. **Bilogistic.** Check that the accepted constraints include curved fixed-point branches (`quadImplicit` or `quadEllipsoid`) and that compression is at least 10 bits/pt at the default settings. **This threshold is provisional**: calibrate it in M7 and record the calibrated value.
 
 ---
 
 ## 10. Milestones
 
-| M | deliverable | acceptance |
-|---|---|---|
-| M0 | scaffold: `index.html`, import map, scene with unit cube, dataset registry, `uniform` + `bilogistic` rendered | ribbon visible, seeded, URL-hash config round-trips |
-| M1 | `core/` (rng, special, codelength) + test harness | tests 1–6 pass |
-| M2 | box, affine predicate, oracle, FieldBoxTree, tightBox + axis generators, train (no racing: refine to floor) | tests 7–8, 9 (affine cases), 11, 16; axisDET runs on all datasets |
-| M3 | viz layers (points, IN/UNKNOWN boxes, planes), ledger, tree outline, worker streaming | train on bilogistic with axis family, watch it live |
-| M4 | quadratic predicates (Hessian classes, DC, corners/incremental), affinePCA, quadEllipsoid, quadImplicit, slabs, marching tets | tests 9–10, 17–19 |
-| M5 | gain intervals + racing + priority refinement, race view, step controls | tests 13–15; report the box-count savings of racing vs brute force |
-| M6 | accounting protocols, evaluation, baselines (MDL histogram, KDE), bits-vs-model-bits curve | tests 21; ablation table renders |
-| M7 | bilogistic deep dive: presets, profile view, recovery card, full gallery | test 22 calibrated; screenshots/presets saved |
-| M8 | RBF predicate + rbfContrast + Taylor tightening + center dropping | tests 7 (RBF), 20 |
-| M9 | Tier-4 sampler + confidence sequences; overlap algebra demo (two trees / tree vs ellipsoid, Jaccard matrix) | test 12; overlap view |
+| M   | deliverable                                                                                                                   | acceptance                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| M0  | scaffold: `index.html`, import map, scene with unit cube, dataset registry, `uniform` + `bilogistic` rendered                 | ribbon visible, seeded, URL-hash config round-trips                |
+| M1  | `core/` (rng, special, codelength) + test harness                                                                             | tests 1–6 pass                                                     |
+| M2  | box, affine predicate, oracle, FieldBoxTree, tightBox + axis generators, train (no racing: refine to floor)                   | tests 7–8, 9 (affine cases), 11, 16; axisDET runs on all datasets  |
+| M3  | viz layers (points, IN/UNKNOWN boxes, planes), ledger, tree outline, worker streaming                                         | train on bilogistic with axis family, watch it live                |
+| M4  | quadratic predicates (Hessian classes, DC, corners/incremental), affinePCA, quadEllipsoid, quadImplicit, slabs, marching tets | tests 9–10, 17–19                                                  |
+| M5  | gain intervals + racing + priority refinement, race view, step controls                                                       | tests 13–15; report the box-count savings of racing vs brute force |
+| M6  | accounting protocols, evaluation, baselines (MDL histogram, KDE), bits-vs-model-bits curve                                    | tests 21; ablation table renders                                   |
+| M7  | bilogistic deep dive: presets, profile view, recovery card, full gallery                                                      | test 22 calibrated; screenshots/presets saved                      |
+| M8  | RBF predicate + rbfContrast + Taylor tightening + center dropping                                                             | tests 7 (RBF), 20                                                  |
+| M9  | Tier-4 sampler + confidence sequences; overlap algebra demo (two trees / tree vs ellipsoid, Jaccard matrix)                   | test 12; overlap view                                              |
 
 ---
 

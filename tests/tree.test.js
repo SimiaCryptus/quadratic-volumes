@@ -11,10 +11,13 @@ import blob from '../datasets/blob.js';
 
 const V_EPS = Math.pow(2, -30);
 const OPTS = {
-  vEps: V_EPS, maxDepth: 3, nMin: 200,
+  vEps: V_EPS,
+  maxDepth: 3,
+  nMin: 200,
   measureOpts: { maxBoxes: 40000, minWidth: 1 / 64 },
   treeOpts: { maxBoxes: 40000, minWidth: 1 / 64 },
-  refineBudget: 2000, maxThresholds: 16,
+  refineBudget: 2000,
+  maxThresholds: 16,
 };
 
 describe('16. null control on uniform data', () => {
@@ -26,13 +29,17 @@ describe('16. null control on uniform data', () => {
     const c = countNodes(tree);
     const idx = [...Array(N).keys()];
     const ev = evaluate(tree, xs, idx, {
-      vEps: V_EPS, modelBits: stats.modelBits, nTrain: N,
+      vEps: V_EPS,
+      modelBits: stats.modelBits,
+      nTrain: N,
     });
     note(`splits = ${c.splits}, leaves = ${c.leaves}`);
     note(`test bits/pt = ${ev.bitsPerPoint.toFixed(4)} (no model = 30)`);
     assert(c.splits <= 1, `expected <= 1 split, got ${c.splits}`);
-    assert(ev.bitsPerPoint >= 30 - 0.05,
-      `uniform data compressed to ${ev.bitsPerPoint}, which must not happen`);
+    assert(
+      ev.bitsPerPoint >= 30 - 0.05,
+      `uniform data compressed to ${ev.bitsPerPoint}, which must not happen`
+    );
   });
 });
 
@@ -45,7 +52,9 @@ describe('positive control: the blob must split', () => {
     const c = countNodes(tree);
     const idx = [...Array(N).keys()];
     const ev = evaluate(tree, xs, idx, {
-      vEps: V_EPS, modelBits: stats.modelBits, nTrain: N,
+      vEps: V_EPS,
+      modelBits: stats.modelBits,
+      nTrain: N,
     });
     note(`splits = ${c.splits}, test bits/pt = ${ev.bitsPerPoint.toFixed(3)}`);
     assert(c.splits >= 1, 'blob produced no split');

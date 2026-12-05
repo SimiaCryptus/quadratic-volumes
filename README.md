@@ -34,7 +34,7 @@ ratios** is the evidence that something structured is going on: the data
 are concentrated in a way that blind chance would never produce.
 
 This lab builds a model around that gap. A split earns its keep only when
-the share of *points* on each side differs from the share of *space* on
+the share of _points_ on each side differs from the share of _space_ on
 each side — and only when that earning exceeds the cost, in bits, of
 describing the boundary itself.
 
@@ -50,12 +50,12 @@ but the same fact seen from three angles:
 
 ### The hard part
 
-Scoring by volume means you must actually *know* the volume of a region
+Scoring by volume means you must actually _know_ the volume of a region
 like "inside this ellipsoid, outside that plane, below this learned
 surface". Exact volumes of such regions are, in general, intractable.
 
 The lab's answer is a **measure oracle** that never lies: it returns an
-*interval* — a certified lower and upper bound — rather than a number it
+_interval_ — a certified lower and upper bound — rather than a number it
 cannot justify. It works by chopping space into boxes and tagging each one
 as definitely inside, definitely outside, or still unknown. Inside boxes
 bank into the lower bound; unknown boxes are the remaining doubt.
@@ -63,7 +63,7 @@ bank into the lower bound; unknown boxes are the remaining doubt.
 And since the oracle returns intervals, so does every split's score. Which
 licenses the trick that makes the whole thing affordable: **you do not need
 precise volumes, you only need to know which split wins.** Refinement is
-*decision-directed* — geometry is sharpened only where the contenders'
+_decision-directed_ — geometry is sharpened only where the contenders'
 intervals still overlap, and stops the instant one is certified ahead.
 
 ---
@@ -85,7 +85,7 @@ A gallery of synthetic datasets, each chosen to test something specific:
   say so.
 - **blob** — the textbook case above: dense lump, sparse surroundings.
 - **noisy plane**, **shell**, **torus**, **helix** — clouds hugging a known
-  law, so recovery can be *scored*, not just admired.
+  law, so recovery can be _scored_, not just admired.
 - **Gaussian mixture** — a diffuse density with no law. The honest outcome
   here is tiling, not discovery, and the lab should show that.
 - **Lorenz**, **Rössler**, **Thomas** — attractors from chaotic systems.
@@ -98,7 +98,7 @@ A gallery of synthetic datasets, each chosen to test something specific:
 
 ### The split families
 
-Generators only *propose* geometry; the code length alone decides.
+Generators only _propose_ geometry; the code length alone decides.
 
 - **tightBox** — simply shrink to the bounding box of the points. A
   deliberately dull baseline, and an important one: without it, an
@@ -108,9 +108,9 @@ Generators only *propose* geometry; the code length alone decides.
 - **affinePCA** — tilted planes along principal directions.
 - **quadEllipsoid** — ellipsoids and spherical shells.
 - **quadImplicit** — the law finder. It fits an algebraic relation
-  g(x) ≈ 0 and offers the band |g(x)| < w as a *single* split.
+  g(x) ≈ 0 and offers the band |g(x)| < w as a _single_ split.
 
-That last point matters more than it sounds. Real laws are thin on *both*
+That last point matters more than it sounds. Real laws are thin on _both_
 sides. A one-sided cut has to slice one face of a band and then hope a
 later split handles the other — and a greedy tree will often refuse the
 first cut, because it only pays off jointly with the second. Allowing
@@ -121,11 +121,12 @@ two-sided bands lets a law be found in one move.
 ## Reading the interface
 
 **Centre — the 3D view.** The unit cube, and in it:
+
 - the **data**, coloured by which leaf claimed them;
 - the **leaf boxes** — the certified-inside volume, drawn. This is the
   abstraction made literal: you are looking at the thing being charged for;
 - the **split surfaces** that were accepted, bands shown with both faces;
-- the **sieve** — points redrawn *from the trained model*: pick a leaf
+- the **sieve** — points redrawn _from the trained model_: pick a leaf
   according to its share of points, then a position uniformly inside it.
   If the magenta cloud looks like the data, the codec understood it. If it
   looks like a pile of blocks, it did not. This is the most immediate
@@ -138,13 +139,13 @@ two-sided bands lets a law be found in one move.
   no-model reference. Shorter is better, and a model that cannot beat grey
   has achieved nothing.
 - **Race.** One bar per candidate split, each showing its certified gain
-  *interval*. You can watch the bars narrow as geometry is refined, and
+  _interval_. You can watch the bars narrow as geometry is refined, and
   watch refinement stop the moment a winner is certain. Bars left of zero
   can never pay for themselves.
 - **Profile.** For each root-to-leaf path: bits spent on boundaries (across)
-  versus volume removed (up). *A few large, cheap drops followed by a
-  plateau* means the model collapsed a direction — it found structure. *Many
-  small break-even steps* means it is merely tiling a smooth density. The
+  versus volume removed (up). _A few large, cheap drops followed by a
+  plateau_ means the model collapsed a direction — it found structure. _Many
+  small break-even steps_ means it is merely tiling a smooth density. The
   number of collapses estimates the data's intrinsic codimension — a
   quantity nobody asked for, which falls out of compression for free.
 - **Recovery.** Where the dataset declares a ground-truth law, this scores
@@ -163,17 +164,20 @@ trade-off between model size and compression.
 There is also a [test suite](tests.html) — the identities, the bounds, and
 the behavioural claims, all executable. If something the method depends on
 is false, the suite is designed to say so rather than hide it.
+
 ### Volume integrators
-The codec only ever asks for volume *intervals*, so the integrator is a
+
+The codec only ever asks for volume _intervals_, so the integrator is a
 swappable part (left panel, **volume integrator**):
+
 - **certified boxes** (default) — adaptive subdivision; IN boxes bank into
-   the lower bound, UNKNOWN boxes are the remaining doubt.
+  the lower bound, UNKNOWN boxes are the remaining doubt.
 - **Monte Carlo** — samples only the uncertain part of a coarse certified
-   cover and reports anytime-valid confidence intervals, so the race may
-   keep sampling where it is contested. Results are marked *probabilistic*.
+  cover and reports anytime-valid confidence intervals, so the race may
+  keep sampling where it is contested. Results are marked _probabilistic_.
 - **exact polytope** — exact volume of box ∩ half-spaces. Linear rules
-   only (axis, affinePCA, tightBox, and slabs of these); curved candidates
-   automatically fall back to certified boxes.
+  only (axis, affinePCA, tightBox, and slabs of these); curved candidates
+  automatically fall back to certified boxes.
 
 ---
 
@@ -198,7 +202,7 @@ squeezing earns nothing, so the model stops. Count the collapsed directions
 and you have the codimension.
 
 **Laws are reported with their tolerance.** The output is not just
-"y ≈ 0.3 + 0.4x" but the *width* of the band around it. And because
+"y ≈ 0.3 + 0.4x" but the _width_ of the band around it. And because
 everything is relative to measurement resolution, coarse data supports only
 coarse laws — which is the correct and honest behaviour.
 
@@ -208,7 +212,7 @@ to say "I don't know precisely, and it doesn't matter for this decision."
 
 **Volume is a common denominator between models.** Once you can measure
 predicate-defined regions, any two models that can be written as predicates
-become comparable — by how much of the *space* they agree about, not just
+become comparable — by how much of the _space_ they agree about, not just
 how many test points. Two classifiers with identical accuracy may diverge
 wildly where no data were ever collected. Overlap sees that; accuracy
 cannot.
@@ -228,7 +232,7 @@ cannot.
   place to place.
 - **Teachers and students of information theory or MDL.** The abstract
   claim that compression and learning are the same activity is, here,
-  something you can rotate with the mouse. Volume *is* code length, and
+  something you can rotate with the mouse. Volume _is_ code length, and
   you can see it.
 - **Safety, verification and design-space work.** The certified-interval
   measure oracle answers questions like "how much of the feasible space is
@@ -250,11 +254,11 @@ cannot.
   that only pay off in pairs. Two-sided bands cover the most common such
   case; they do not cover all of them.
 - **Everything is relative to a reference measure.** "Surprising" means
-  surprising *compared to what*. Choose an over-large bounding box and
+  surprising _compared to what_. Choose an over-large bounding box and
   early splits look better than they are. The tightBox baseline guards
   against the worst of this, but the dependence is real and deliberate —
   you may supply a weighted measure that encodes a physical prior, and then
-  the model reports surprise relative to *that*.
+  the model reports surprise relative to _that_.
 - **Not all winners are readable.** Sparse planes and quadrics read as
   symbolic laws. Deep stacks of learned surfaces compress just as honestly
   but offer spatial accounting rather than a formula. The lab distinguishes

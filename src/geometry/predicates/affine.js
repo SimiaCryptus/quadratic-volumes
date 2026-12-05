@@ -20,7 +20,8 @@ export class AffineField {
   range(box) {
     const m = boxCenter(box);
     const h = boxHalfWidths(box);
-    let c = this.c, r = 0;
+    let c = this.c,
+      r = 0;
     for (let i = 0; i < this.a.length; i++) {
       c += this.a[i] * m[i];
       r += Math.abs(this.a[i]) * h[i];

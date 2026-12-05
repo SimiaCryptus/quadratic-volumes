@@ -42,7 +42,11 @@ export class MaxHeap {
     return top;
   }
   _swap(i, j) {
-    const tk = this.k[i]; this.k[i] = this.k[j]; this.k[j] = tk;
-    const tv = this.v[i]; this.v[i] = this.v[j]; this.v[j] = tv;
+    const tk = this.k[i];
+    this.k[i] = this.k[j];
+    this.k[j] = tk;
+    const tv = this.v[i];
+    this.v[i] = this.v[j];
+    this.v[j] = tv;
   }
 }

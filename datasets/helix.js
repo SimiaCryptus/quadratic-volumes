@@ -8,7 +8,9 @@ export default {
     noise: { value: 0.01, min: 0, max: 0.05, step: 0.001 },
   },
   generate(params, rng, N = 20000) {
-    const T = params.turns ?? 2, R = params.radius ?? 0.3, s = params.noise ?? 0.01;
+    const T = params.turns ?? 2,
+      R = params.radius ?? 0.3,
+      s = params.noise ?? 0.01;
     const xs = new Float64Array(N * 3);
     for (let i = 0; i < N; i++) {
       const u = rng.uniform();

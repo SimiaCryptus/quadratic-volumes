@@ -29,10 +29,12 @@ import { classify } from '../geometry/oracle.js';
 import { IN, OUT } from '../geometry/region.js';
 
 function pick(cum, u) {
-  let lo = 0, hi = cum.length - 1;
+  let lo = 0,
+    hi = cum.length - 1;
   while (lo < hi) {
     const m = (lo + hi) >> 1;
-    if (cum[m] < u) lo = m + 1; else hi = m;
+    if (cum[m] < u) lo = m + 1;
+    else hi = m;
   }
   return lo;
 }
@@ -67,13 +69,19 @@ function buildPool(leaf, { refineBudget, refineLevels }) {
 
   const boxes = [];
   const exact = [];
-  for (const b of m.boxesIn || []) { boxes.push(b); exact.push(true); }
+  for (const b of m.boxesIn || []) {
+    boxes.push(b);
+    exact.push(true);
+  }
 
   let unknown = m.boxesUnknown || [];
   if (!boxes.length && !unknown.length && region) unknown = [region.box];
   if (!region) {
     // No region to test against: the measure's boxes are all we know.
-    for (const b of unknown) { boxes.push(b); exact.push(true); }
+    for (const b of unknown) {
+      boxes.push(b);
+      exact.push(true);
+    }
     return { boxes, exact, region };
   }
 
@@ -85,7 +93,11 @@ function buildPool(leaf, { refineBudget, refineLevels }) {
   for (const b of unknown) {
     const c = classify(cons, all, b);
     if (c.status === OUT) continue;
-    if (c.status === IN) { boxes.push(b); exact.push(true); continue; }
+    if (c.status === IN) {
+      boxes.push(b);
+      exact.push(true);
+      continue;
+    }
     heap.push(boxVolume(b), { box: b, active: c.active });
   }
 
@@ -93,20 +105,24 @@ function buildPool(leaf, { refineBudget, refineLevels }) {
   while (heap.size && created < refineBudget) {
     const n = heap.pop();
     if (boxMaxWidth(n.box) <= floorW) {
-      boxes.push(n.box); exact.push(false);
+      boxes.push(n.box);
+      exact.push(false);
       continue;
     }
     for (const child of bisect(n.box)) {
       created++;
       const c = classify(cons, n.active, child);
       if (c.status === OUT) continue;
-      if (c.status === IN) { boxes.push(child); exact.push(true); }
-      else heap.push(boxVolume(child), { box: child, active: c.active });
+      if (c.status === IN) {
+        boxes.push(child);
+        exact.push(true);
+      } else heap.push(boxVolume(child), { box: child, active: c.active });
     }
   }
   while (heap.size) {
     const n = heap.pop();
-    boxes.push(n.box); exact.push(false);
+    boxes.push(n.box);
+    exact.push(false);
   }
   return { boxes, exact, region };
 }
@@ -116,20 +132,30 @@ function buildPool(leaf, { refineBudget, refineLevels }) {
  *   { points: Float32Array (k*3), leafIds: Int32Array (k), stats }
  * where k <= M (k < M only if some leaf's rejection budget ran out).
  */
-export function sampleFromTreeDetailed(tree, M, rng, {
-  refineBudget = 6000, refineLevels = 3, maxTriesFactor = 60,
-} = {}) {
+export function sampleFromTreeDetailed(
+  tree,
+  M,
+  rng,
+  { refineBudget = 6000, refineLevels = 3, maxTriesFactor = 60 } = {}
+) {
   const leaves = [];
   let li = 0;
   for (const L of walkLeaves(tree)) {
     leaves.push({ L, id: li++ });
   }
   const live = leaves.filter(({ L }) => L.n > 0);
-  const counts = apportion(live.map(({ L }) => L.n), Math.max(0, M | 0));
+  const counts = apportion(
+    live.map(({ L }) => L.n),
+    Math.max(0, M | 0)
+  );
 
   const pts = new Float32Array(Math.max(0, M | 0) * 3);
   const ids = new Int32Array(Math.max(0, M | 0));
-  let w = 0, tries = 0, rejected = 0, shortfall = 0, emptyLeaves = 0;
+  let w = 0,
+    tries = 0,
+    rejected = 0,
+    shortfall = 0,
+    emptyLeaves = 0;
 
   for (let j = 0; j < live.length; j++) {
     const want = counts[j];
@@ -143,20 +169,29 @@ export function sampleFromTreeDetailed(tree, M, rng, {
       v += boxVolume(pool.boxes[i]);
       cum[i] = v;
     }
-    if (!(v > 0)) { shortfall += want; emptyLeaves++; continue; }
+    if (!(v > 0)) {
+      shortfall += want;
+      emptyLeaves++;
+      continue;
+    }
 
     const x = new Float64Array(d);
     const maxTries = maxTriesFactor * want + 1000;
-    let got = 0, t = 0;
+    let got = 0,
+      t = 0;
     while (got < want && t < maxTries) {
       t++;
       const i = pick(cum, rng.uniform() * v);
       const b = pool.boxes[i];
       for (let k = 0; k < d; k++) x[k] = b.lo[k] + (b.hi[k] - b.lo[k]) * rng.uniform();
-      if (!pool.exact[i] && !pool.region.contains(x)) { rejected++; continue; }
+      if (!pool.exact[i] && !pool.region.contains(x)) {
+        rejected++;
+        continue;
+      }
       for (let k = 0; k < 3; k++) pts[w * 3 + k] = k < d ? x[k] : 0;
       ids[w] = id;
-      w++; got++;
+      w++;
+      got++;
     }
     tries += t;
     shortfall += want - got;
@@ -166,7 +201,10 @@ export function sampleFromTreeDetailed(tree, M, rng, {
     points: pts.slice(0, w * 3),
     leafIds: ids.slice(0, w),
     stats: {
-      requested: M, drawn: w, shortfall, emptyLeaves,
+      requested: M,
+      drawn: w,
+      shortfall,
+      emptyLeaves,
       acceptance: tries ? (tries - rejected) / tries : 1,
       leaves: live.length,
     },

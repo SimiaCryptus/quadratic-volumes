@@ -51,21 +51,24 @@ function flatten(cons, out = []) {
 function alternatives(con) {
   const ac = affineCoeffs(con.field);
   if (!ac) {
-    throw new NotPolytopeError(
-      `non-linear rule (${(con.field && con.field.family) || con.kind})`
-    );
+    throw new NotPolytopeError(`non-linear rule (${(con.field && con.field.family) || con.kind})`);
   }
   const a = Array.from(ac.a);
   const c = ac.c;
   const na = a.map((v) => -v);
-  const le = (t) => ({ a, b: t - c });   // a·x + c <= t
+  const le = (t) => ({ a, b: t - c }); // a·x + c <= t
   const ge = (t) => ({ a: na, b: c - t }); // a·x + c >= t
   switch (con.kind) {
-    case 'lt': return [[le(con.t)]];
-    case 'ge': return [[ge(con.t)]];
-    case 'slabIn': return [[ge(con.t), le(con.t2)]];
-    case 'slabOut': return con.t < con.t2 ? [[le(con.t)], [ge(con.t2)]] : [[]];
-    default: throw new NotPolytopeError('unknown constraint kind ' + con.kind);
+    case 'lt':
+      return [[le(con.t)]];
+    case 'ge':
+      return [[ge(con.t)]];
+    case 'slabIn':
+      return [[ge(con.t), le(con.t2)]];
+    case 'slabOut':
+      return con.t < con.t2 ? [[le(con.t)], [ge(con.t2)]] : [[]];
+    default:
+      throw new NotPolytopeError('unknown constraint kind ' + con.kind);
   }
 }
 
@@ -151,19 +154,25 @@ export function convexVolume3(box, halfspaces) {
         if (Math.abs(det) < 1e-10) continue;
         const c31 = cross(P[k].n, P[i].n);
         const c12 = cross(P[i].n, P[j].n);
-        const x = [0, 1, 2].map(
-          (m) => (P[i].b * c23[m] + P[j].b * c31[m] + P[k].b * c12[m]) / det
-        );
+        const x = [0, 1, 2].map((m) => (P[i].b * c23[m] + P[j].b * c31[m] + P[k].b * c12[m]) / det);
         let ok = true;
-        for (const p of P) if (dot(p.n, x) > p.b + tol) { ok = false; break; }
+        for (const p of P)
+          if (dot(p.n, x) > p.b + tol) {
+            ok = false;
+            break;
+          }
         if (!ok) continue;
         const hit = verts.find(
-          (v) => Math.abs(v.x[0] - x[0]) <= 10 * tol &&
-                 Math.abs(v.x[1] - x[1]) <= 10 * tol &&
-                 Math.abs(v.x[2] - x[2]) <= 10 * tol
+          (v) =>
+            Math.abs(v.x[0] - x[0]) <= 10 * tol &&
+            Math.abs(v.x[1] - x[1]) <= 10 * tol &&
+            Math.abs(v.x[2] - x[2]) <= 10 * tol
         );
-        if (hit) { hit.on.add(i); hit.on.add(j); hit.on.add(k); }
-        else verts.push({ x, on: new Set([i, j, k]) });
+        if (hit) {
+          hit.on.add(i);
+          hit.on.add(j);
+          hit.on.add(k);
+        } else verts.push({ x, on: new Set([i, j, k]) });
       }
     }
   }

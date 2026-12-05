@@ -19,9 +19,12 @@ function logDensity(points, refIdx, x, h, d = 3) {
   return Math.max(s * c, 1e-300);
 }
 
-export function kdeBaseline(points, trainIdx, testIdx, {
-  vEps, d = 3, maxRef = 1500, maxEval = 2500, rng,
-} = {}) {
+export function kdeBaseline(
+  points,
+  trainIdx,
+  testIdx,
+  { vEps, d = 3, maxRef = 1500, maxEval = 2500, rng } = {}
+) {
   const pick = (arr, m) => {
     if (arr.length <= m) return arr;
     const step = arr.length / m;
@@ -41,10 +44,14 @@ export function kdeBaseline(points, trainIdx, testIdx, {
     }
     return s / Math.max(1, idx.length);
   };
-  let bestH = BW[0], bestV = Infinity;
+  let bestH = BW[0],
+    bestV = Infinity;
   for (const h of BW) {
     const v = score(sel, h);
-    if (v < bestV) { bestV = v; bestH = h; }
+    if (v < bestV) {
+      bestV = v;
+      bestH = h;
+    }
   }
   return {
     name: `KDE (h=${bestH})`,

@@ -9,30 +9,40 @@ import { Region, constraint } from '../src/geometry/region.js';
 import { measure } from '../src/geometry/oracle.js';
 
 function randomBox(rng) {
-  const lo = [], hi = [];
+  const lo = [],
+    hi = [];
   for (let i = 0; i < 3; i++) {
     const a = rng.range(-1, 1);
-    lo.push(a); hi.push(a + rng.range(1e-3, 0.8));
+    lo.push(a);
+    hi.push(a + rng.range(1e-3, 0.8));
   }
   return makeBox(lo, hi);
 }
 
 function randomQuad(rng, kind) {
-  const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-  for (let i = 0; i < 3; i++)
-    for (let j = 0; j < 3; j++) M[i][j] = rng.range(-1, 1);
+  const M = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) M[i][j] = rng.range(-1, 1);
   // Q = M^T M is PSD; negate for concave; add skew/indefinite otherwise.
-  const Q = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const Q = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
   for (let i = 0; i < 3; i++)
-    for (let j = 0; j < 3; j++)
-      for (let k = 0; k < 3; k++) Q[i][j] += M[k][i] * M[k][j];
+    for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) Q[i][j] += M[k][i] * M[k][j];
   if (kind === 'concave') {
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) Q[i][j] *= -1;
   } else if (kind === 'indefinite') {
     Q[0][0] -= 2.5; // break definiteness
   }
   return new QuadraticField(
-    Q, [rng.range(-1, 1), rng.range(-1, 1), rng.range(-1, 1)], rng.range(-1, 1)
+    Q,
+    [rng.range(-1, 1), rng.range(-1, 1), rng.range(-1, 1)],
+    rng.range(-1, 1)
   );
 }
 
@@ -40,7 +50,8 @@ describe('7b. quadratic enclosures contain samples', () => {
   for (const kind of ['convex', 'concave', 'indefinite']) {
     it(`${kind} case: no violations`, () => {
       const rng = makeRng(2718 + kind.length);
-      let bad = 0, seen = 0;
+      let bad = 0,
+        seen = 0;
       for (let t = 0; t < 120; t++) {
         const f = randomQuad(rng, kind);
         if (kind !== 'indefinite' && f.curvature === 'indefinite') continue;
@@ -53,9 +64,21 @@ describe('7b. quadratic enclosures contain samples', () => {
   }
 
   it('classifies curvature from the Hessian', () => {
-    const I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-    const N = [[-1, 0, 0], [0, -1, 0], [0, 0, -1]];
-    const S = [[1, 0, 0], [0, -1, 0], [0, 0, 1]];
+    const I = [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ];
+    const N = [
+      [-1, 0, 0],
+      [0, -1, 0],
+      [0, 0, -1],
+    ];
+    const S = [
+      [1, 0, 0],
+      [0, -1, 0],
+      [0, 0, 1],
+    ];
     assert(new QuadraticField(I, [0, 0, 0], 0).curvature === 'convex');
     assert(new QuadraticField(N, [0, 0, 0], 0).curvature === 'concave');
     assert(new QuadraticField(S, [0, 0, 0], 0).curvature === 'indefinite');
@@ -64,9 +87,14 @@ describe('7b. quadratic enclosures contain samples', () => {
 
 describe('9b. ball volume is bracketed by the certified oracle', () => {
   it('|x-c|² < r² brackets 4/3 pi r³', () => {
-    const r = 0.3, c = 0.5;
+    const r = 0.3,
+      c = 0.5;
     // (x-c)² + (y-c)² + (z-c)² - r² < 0
-    const Q = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const Q = [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ];
     const a = [-2 * c, -2 * c, -2 * c];
     const k = 3 * c * c - r * r;
     const f = new QuadraticField(Q, a, k);
@@ -79,7 +107,11 @@ describe('9b. ball volume is bracketed by the certified oracle', () => {
   });
 
   it('a shell slab has positive certified measure', () => {
-    const Q = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const Q = [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ];
     const a = [-1, -1, -1];
     const f = new QuadraticField(Q, a, 0.75); // |x-0.5|²
     const reg = new Region(unitBox(3), [constraint(f, 'slabIn', 0.04, 0.09)]);

@@ -5,12 +5,13 @@ export function createProfileView(canvas) {
   const ctx = canvas.getContext('2d');
   return {
     draw(paths) {
-      const w = canvas.width = canvas.clientWidth || 300;
-      const h = canvas.height = 140;
+      const w = (canvas.width = canvas.clientWidth || 300);
+      const h = (canvas.height = 140);
       ctx.clearRect(0, 0, w, h);
       if (!paths || !paths.length) return;
       const top = paths.slice(0, 12);
-      let mx = 1, my = 1;
+      let mx = 1,
+        my = 1;
       for (const p of top) {
         mx = Math.max(mx, p.totalCost);
         my = Math.max(my, p.totalDrop);
@@ -19,15 +20,19 @@ export function createProfileView(canvas) {
       const Y = (v) => h - 16 - (v / my) * (h - 28);
       ctx.strokeStyle = '#333';
       ctx.beginPath();
-      ctx.moveTo(24, 4); ctx.lineTo(24, h - 16); ctx.lineTo(w - 6, h - 16);
+      ctx.moveTo(24, 4);
+      ctx.lineTo(24, h - 16);
+      ctx.lineTo(w - 6, h - 16);
       ctx.stroke();
       top.forEach((p, i) => {
         ctx.strokeStyle = `hsl(${(i * 37) % 360} 60% 60%)`;
         ctx.beginPath();
-        let cx = 0, cy = 0;
+        let cx = 0,
+          cy = 0;
         ctx.moveTo(X(0), Y(0));
         for (const s of p.steps) {
-          cx += s.cost; cy += s.drop;
+          cx += s.cost;
+          cy += s.drop;
           ctx.lineTo(X(cx), Y(cy));
         }
         ctx.stroke();

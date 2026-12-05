@@ -26,17 +26,20 @@ export function candidateThresholds(z, m = 32) {
   const ts = [];
   for (let i = 1; i <= k; i++) {
     const pos = Math.floor((i * n) / (k + 1));
-    const a = z[Math.max(0, pos - 1)], b = z[Math.min(n - 1, pos)];
+    const a = z[Math.max(0, pos - 1)],
+      b = z[Math.min(n - 1, pos)];
     if (b > a) ts.push(0.5 * (a + b));
   }
   return [...new Set(ts)];
 }
 
 function countBelow(sorted, t) {
-  let lo = 0, hi = sorted.length;
+  let lo = 0,
+    hi = sorted.length;
   while (lo < hi) {
     const m = (lo + hi) >> 1;
-    if (sorted[m] < t) lo = m + 1; else hi = m;
+    if (sorted[m] < t) lo = m + 1;
+    else hi = m;
   }
   return lo;
 }
@@ -52,9 +55,11 @@ function fieldValues(points, idx, f, d) {
 }
 
 /** Choose the shared-sweep integrator for (region, field). */
-export function makeIntegrator(region, f, {
-  method = 'boxes', treeOpts = {}, mcOpts = {}, numQueries = 1,
-} = {}) {
+export function makeIntegrator(
+  region,
+  f,
+  { method = 'boxes', treeOpts = {}, mcOpts = {}, numQueries = 1 } = {}
+) {
   if (method === 'polytope' && PolytopeSweep.supports(region, f)) {
     return new PolytopeSweep(region, f);
   }
@@ -79,19 +84,33 @@ export function makeIntegrator(region, f, {
  * `proposeIdx` are the points the thresholds are read from.
  */
 export function prepareCandidate({
-  cand, points, idx, scoreIdx = idx, proposeIdx = idx, region, d = 3, vEps,
-  numFamilies, protocol, treeOpts = {}, maxThresholds = 32,
-  slabs = false, maxSlabKnots = 12, complexityMultiplier = 1,
-  method = 'boxes', mcOpts = {},
+  cand,
+  points,
+  idx,
+  scoreIdx = idx,
+  proposeIdx = idx,
+  region,
+  d = 3,
+  vEps,
+  numFamilies,
+  protocol,
+  treeOpts = {},
+  maxThresholds = 32,
+  slabs = false,
+  maxSlabKnots = 12,
+  complexityMultiplier = 1,
+  method = 'boxes',
+  mcOpts = {},
 }) {
   const f = cand.field;
   const propSorted = Float64Array.from(fieldValues(points, proposeIdx, f, d)).sort();
   const ts = candidateThresholds(propSorted, maxThresholds);
   if (!ts.length) return null;
 
-  const scoreSorted = scoreIdx === proposeIdx
-    ? propSorted
-    : Float64Array.from(fieldValues(points, scoreIdx, f, d)).sort();
+  const scoreSorted =
+    scoreIdx === proposeIdx
+      ? propSorted
+      : Float64Array.from(fieldValues(points, scoreIdx, f, d)).sort();
 
   const knots = [];
   if (slabs) {
@@ -111,8 +130,7 @@ export function prepareCandidate({
     paramCount: cand.paramCount ?? 0,
     n: Math.max(2, idx.length),
   };
-  const costOne =
-    complexityMultiplier * splitCost({ ...base, numThresholds: ts.length });
+  const costOne = complexityMultiplier * splitCost({ ...base, numThresholds: ts.length });
   const costSlab =
     complexityMultiplier * splitCost({ ...base, numThresholds: ts.length, slab: true });
 
@@ -130,31 +148,60 @@ export function prepareCandidate({
       const nR = n - nL;
       const { VL, VR } = tree.bounds(t);
       const g = gainInterval({
-        nL, nR, VL, VR, vEps, branchBits: kt(nL, nR), cSplit: costOne,
+        nL,
+        nR,
+        VL,
+        VR,
+        vEps,
+        branchBits: kt(nL, nR),
+        cSplit: costOne,
       });
       consider(g, () => ({
-        gain: g, cost: costOne, t, t2: null, nL, nR, tree, integrator,
+        gain: g,
+        cost: costOne,
+        t,
+        t2: null,
+        nL,
+        nR,
+        tree,
+        integrator,
         family: cand.family,
         label: `${cand.label ?? cand.family} < ${t.toFixed(4)}`,
         constraint: constraint(f, 'lt', t),
-        VL, VR,
+        VL,
+        VR,
       }));
     }
     for (let i = 0; i < knots.length; i++) {
       for (let j = i + 1; j < knots.length; j++) {
-        const t1 = knots[i], t2 = knots[j];
+        const t1 = knots[i],
+          t2 = knots[j];
         const nL = countBelow(scoreSorted, t2) - countBelow(scoreSorted, t1);
         const nR = n - nL;
         const { VL, VR } = tree.slabBounds(t1, t2);
         const g = gainInterval({
-          nL, nR, VL, VR, vEps, branchBits: kt(nL, nR), cSplit: costSlab,
+          nL,
+          nR,
+          VL,
+          VR,
+          vEps,
+          branchBits: kt(nL, nR),
+          cSplit: costSlab,
         });
         consider(g, () => ({
-          gain: g, cost: costSlab, t: t1, t2, nL, nR, tree, integrator,
+          gain: g,
+          cost: costSlab,
+          t: t1,
+          t2,
+          nL,
+          nR,
+          tree,
+          integrator,
           family: cand.family,
           label: `${t1.toFixed(4)} <= ${cand.label ?? cand.family} < ${t2.toFixed(4)}`,
           constraint: constraint(f, 'slabIn', t1, t2),
-          VL, VR,
+          VL,
+          VR,
         }));
       }
     }
@@ -167,7 +214,9 @@ export function prepareCandidate({
     family: cand.family,
     label: cand.label ?? cand.family,
     integrator,
-    get frozen() { return frozen; },
+    get frozen() {
+      return frozen;
+    },
     evaluate,
     refine(budget) {
       if (frozen) return 0;

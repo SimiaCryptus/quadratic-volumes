@@ -10,16 +10,16 @@ From this one accounting rule, three results follow:
 2. The net gain of any split equals $N$ times the Kullback–Leibler divergence between the empirical mass on its two sides and the geometric mass on its two sides, minus the bits needed to describe the split.
 3. Model complexity is no longer an arbitrary regularizer. It is priced in the same currency, bits, as the compression it buys.
 
-Making this computable needs a *measure oracle*: a component that returns certified lower and upper bounds on the measure of predicate-defined regions. We describe a tiered oracle based on adaptive box subdivision:
+Making this computable needs a _measure oracle_: a component that returns certified lower and upper bounds on the measure of predicate-defined regions. We describe a tiered oracle based on adaptive box subdivision:
 
 - **Affine predicates** have exact box ranges in $O(d)$.
 - **Quadratic predicates** can be certified using their known Hessian: convexity, concavity, or a difference-of-convex decomposition.
 - **Radial-basis-function decision fields** can be bounded through per-center distance bounds.
 - **Vertex evaluations** are inherited down the subdivision hierarchy and updated incrementally.
 
-Because the oracle returns intervals, the split gain is also an interval. Because the gain is convex in each child's share of measure, that interval can be computed tightly from the oracle's bounds. Geometric refinement can therefore be *decision-directed*: it stops as soon as the winning split is certified.
+Because the oracle returns intervals, the split gain is also an interval. Because the gain is convex in each child's share of measure, that interval can be computed tightly from the oracle's bounds. Geometric refinement can therefore be _decision-directed_: it stops as soon as the winning split is certified.
 
-We then argue for two broader claims. First, the criterion tends to recover *least-description function–measure relations*: cheap functional constraints under which observed mass occupies surprisingly little of the available measure. Second, the measure oracle is useful beyond trees, as a common geometric "co-denominator" for comparing otherwise unrelated models through conditional overlap.
+We then argue for two broader claims. First, the criterion tends to recover _least-description function–measure relations_: cheap functional constraints under which observed mass occupies surprisingly little of the available measure. Second, the measure oracle is useful beyond trees, as a common geometric "co-denominator" for comparing otherwise unrelated models through conditional overlap.
 
 ---
 
@@ -27,7 +27,7 @@ We then argue for two broader claims. First, the criterion tends to recover *lea
 
 A conventional decision tree measures the quality of a split by counting rows. The probability of the left branch is the fraction of training samples that went left. Impurity is computed from those fractions. The continuous space in which the samples live plays no role except as the arena where thresholds are placed. Two splits that send the same samples to the same sides are indistinguishable, even if one carves off a sliver of the domain and the other carves off nine-tenths of it.
 
-That information is not irrelevant. Suppose 98 of 100 observations fall inside a blob covering 1% of the admissible domain, and the other 2 are scattered through the remaining 99%. A row-count tree sees a 98:2 split. The geometry says the dense side occupies a 1:99 share of the space. The *discrepancy* between these two ratios is the evidence of structure: the data are concentrated in a way a uniform reference would not predict.
+That information is not irrelevant. Suppose 98 of 100 observations fall inside a blob covering 1% of the admissible domain, and the other 2 are scattered through the remaining 99%. A row-count tree sees a 98:2 split. The geometry says the dense side occupies a 1:99 share of the space. The _discrepancy_ between these two ratios is the evidence of structure: the data are concentrated in a way a uniform reference would not predict.
 
 This paper builds a model class around that discrepancy. The central idea is simple enough to state in one sentence:
 
@@ -42,7 +42,7 @@ If a decoder knows that a point lies in a region $R$ and must recover its coordi
 - the branch-and-bound training procedure,
 - and the overlap algebra between models.
 
-Existing partition models tend to sit on one side of a trade-off. Oblique and kernel trees have flexible geometry but are blind to ambient volume; they score splits by row counts. Density estimation trees, MDL histograms, and Bayesian adaptive partitions are volume-aware, but they stay inside axis-aligned cells, where volume is trivial to compute. The method here aims at the missing corner: nonlinear split geometry *and* volume-aware scoring. What makes that corner reachable is a measure oracle that can bound the volume of curved, intersected regions, together with a training loop that asks it for no more precision than a decision needs.
+Existing partition models tend to sit on one side of a trade-off. Oblique and kernel trees have flexible geometry but are blind to ambient volume; they score splits by row counts. Density estimation trees, MDL histograms, and Bayesian adaptive partitions are volume-aware, but they stay inside axis-aligned cells, where volume is trivial to compute. The method here aims at the missing corner: nonlinear split geometry _and_ volume-aware scoring. What makes that corner reachable is a measure oracle that can bound the volume of curved, intersected regions, together with a training loop that asks it for no more precision than a decision needs.
 
 ### 1.1 Contributions
 
@@ -53,11 +53,11 @@ Existing partition models tend to sit on one side of a trade-off. Oblique and ke
 2. **A separation of split generation from split evaluation.** Any scalar field $f_\theta$ (affine, quadratic, RBF-SVM, small network) proposes level-set splits $f_\theta(x) < t$ or two-sided slabs $t_1 \le f_\theta(x) < t_2$. A holdout sweep over thresholds selects the split by verified code-length gain, with accounting that charges each model component exactly once (Section 4).
 
 3. **A certified measure oracle** with an interface that returns intervals, and a tiered implementation (Section 5). The tiers are:
-    - exact affine box ranges,
-    - Hessian-aware quadratic certificates,
-    - inherited and incrementally updated vertex evaluations,
-    - per-center RBF bounds,
-    - and a statistical sampling fallback with anytime-valid confidence sequences.
+   - exact affine box ranges,
+   - Hessian-aware quadratic certificates,
+   - inherited and incrementally updated vertex evaluations,
+   - per-center RBF bounds,
+   - and a statistical sampling fallback with anytime-valid confidence sequences.
 
 4. **Decision-directed refinement.** Gain intervals are computed from the convexity of the objective in each child's share of measure, and geometric precision is spent only where it changes which split wins (Section 6).
 
@@ -71,7 +71,7 @@ We describe a method and its theory. We do not report empirical results; Section
 
 ## 2. Related Work
 
-**Decision trees with richer splits.** Axis-aligned trees (CART; Breiman et al., 1984) were generalized to oblique hyperplanes (e.g., OC1; Murthy, Kasif & Salzberg, 1994). Later work placed full classifiers, including kernel SVMs, at internal nodes. STree is a maintained example of an oblique tree whose nodes are SVMs, with RBF kernels supported. Optimal classification trees with SVM splits have also been published. Putting an RBF-SVM inside a tree is therefore *not* novel. What differs here is how the resulting split is *evaluated*: by geometric measure and code length, not by row-count impurity.
+**Decision trees with richer splits.** Axis-aligned trees (CART; Breiman et al., 1984) were generalized to oblique hyperplanes (e.g., OC1; Murthy, Kasif & Salzberg, 1994). Later work placed full classifiers, including kernel SVMs, at internal nodes. STree is a maintained example of an oblique tree whose nodes are SVMs, with RBF kernels supported. Optimal classification trees with SVM splits have also been published. Putting an RBF-SVM inside a tree is therefore _not_ novel. What differs here is how the resulting split is _evaluated_: by geometric measure and code length, not by row-count impurity.
 
 **Density estimation trees and adaptive partitions.** Ram and Gray's Density Estimation Trees (2011) use the leaf density $\hat f(x) = n_L/(N V_L)$, so leaf volume is explicitly part of the estimator. They train by minimizing an integrated squared error criterion. Discrepancy-based adaptive sequential partitioning (Li, Yang & Wong, 2016) recursively builds piecewise-constant densities, with splits driven by a discrepancy measure. Optional Pólya trees (Wong & Ma, 2010) place a prior over recursive dyadic partitions and integrate over where to stop and how to split, which yields a Bayesian counterpart of volume-aware partitioning. Recent partition-tree work trains piecewise-constant densities by conditional negative log-likelihood, which is the closest probabilistic relative of the objective here. These methods mostly use axis-aligned cells, where volume is trivial. They do not treat the measure of arbitrary analytically defined regions as the primary computational object.
 
@@ -81,7 +81,7 @@ We describe a method and its theory. We do not report empirical results; Section
 
 **Volume computation.** Exact volume of an H-polytope is #P-hard in general (Dyer & Frieze, 1988). Practical exact algorithms include triangulation, signed decompositions, and Lawrence's formula (Lawrence, 1991; Büeler, Enge & Fukuda, 2000). In high dimension, randomized polynomial-time approximation based on random walks is the standard route (Dyer, Frieze & Kannan, 1991).
 
-**Interval branch-and-bound and set inversion.** Recursive box subdivision with function-range bounds is the workhorse of interval analysis (Moore, Kearfott & Cloud, 2009) and of global optimization. Convex underestimators for nonconvex quadratics are central to methods such as αBB (Androulakis, Maranas & Floudas, 1995). Recent quadratic solvers combine interval propagation with convex relaxations. Set inversion via interval analysis (SIVIA; Jaulin & Walter, 1993) comes closest to our use: it builds inner and outer pavings of a set defined by inequalities, which is exactly the IN/UNKNOWN bookkeeping of Section 5.2. Most of that literature uses box classification to *find optima*, *prove feasibility*, or *approximate a set to a fixed tolerance*. We use the same machinery to *accumulate measure* that feeds a code length: certified-inside boxes add to a lower bound, ambiguous boxes add to the gap, and refinement is driven by a downstream modeling decision, not by a tolerance fixed in advance.
+**Interval branch-and-bound and set inversion.** Recursive box subdivision with function-range bounds is the workhorse of interval analysis (Moore, Kearfott & Cloud, 2009) and of global optimization. Convex underestimators for nonconvex quadratics are central to methods such as αBB (Androulakis, Maranas & Floudas, 1995). Recent quadratic solvers combine interval propagation with convex relaxations. Set inversion via interval analysis (SIVIA; Jaulin & Walter, 1993) comes closest to our use: it builds inner and outer pavings of a set defined by inequalities, which is exactly the IN/UNKNOWN bookkeeping of Section 5.2. Most of that literature uses box classification to _find optima_, _prove feasibility_, or _approximate a set to a fixed tolerance_. We use the same machinery to _accumulate measure_ that feeds a code length: certified-inside boxes add to a lower bound, ambiguous boxes add to the gap, and refinement is driven by a downstream modeling decision, not by a tolerance fixed in advance.
 
 **Positioning.** Taken together, the neighbors fall into two groups. Nonlinear, volume-blind methods (oblique and SVM trees) have expressive boundaries but score them by counts. Axis-aligned, volume-aware methods (DETs, MDL histograms, Optional Pólya trees, log-loss partition trees) score by density but restrict geometry to boxes. The contribution here is the combination: a code-length criterion over nonlinear predicate-defined regions, made computable by an interval-valued measure oracle and a racing procedure that consumes those intervals.
 
@@ -112,7 +112,7 @@ $$\sum_i \ell_T(x_i) + N\log_2 v_\varepsilon = -\sum_j n_j \log_2 p_j + \sum_j n
 where
 $$\hat f(x) = \frac{p_j}{V_j}, \qquad x \in L_j .$$
 
-So the residual-volume codec is the same thing as the negative log-likelihood of the piecewise-uniform density with leaf masses $p_j$ and leaf volumes $V_j$. The two coding costs, *which leaf* and *where in the leaf*, are the two terms of the log-likelihood. The objective is therefore simultaneously:
+So the residual-volume codec is the same thing as the negative log-likelihood of the piecewise-uniform density with leaf masses $p_j$ and leaf volumes $V_j$. The two coding costs, _which leaf_ and _where in the leaf_, are the two terms of the log-likelihood. The objective is therefore simultaneously:
 
 - a minimum-description-length criterion,
 - a density estimator,
@@ -180,7 +180,7 @@ Nothing above requires $\mu$ to be Lebesgue volume. Let
 $$\mu_w(A) = \int_A w(x)\,dx$$
 for a non-negative weight $w$. The weight can encode a physical prior, the frequency of operating conditions, regions known to be impossible ($w = 0$), or economic importance.
 
-The codec then measures surprise *relative to that prior*. The split gain becomes the KL divergence between empirical mass and prior mass. The fitted density becomes $\hat f(x) = w(x)\, p_j/\mu_w(L_j)$, a piecewise rescaling of the prior.
+The codec then measures surprise _relative to that prior_. The split gain becomes the KL divergence between empirical mass and prior mass. The fitted density becomes $\hat f(x) = w(x)\, p_j/\mu_w(L_j)$, a piecewise rescaling of the prior.
 
 Plain volume is the special case $w \equiv 1$. The method is best described as a tree with an explicit reference measure, and "volume" as its default instance.
 
@@ -193,7 +193,7 @@ A code must assign finite length to every point it may be asked to encode. If a 
   $$\hat f_j^{\text{mix}} = (1-\eta)\,\hat f_j + \eta\,\hat f_{\text{parent}}.$$
   This bounds the worst-case cost per point by $\log_2(1/\eta)$ plus the parent's cost.
 
-The holdout and prequential evaluation in Section 4.3 make the code *honest*: model parameters are never chosen using the same points whose code length they are credited with reducing.
+The holdout and prequential evaluation in Section 4.3 make the code _honest_: model parameters are never chosen using the same points whose code length they are credited with reducing.
 
 ---
 
@@ -201,10 +201,10 @@ The holdout and prequential evaluation in Section 4.3 make the code *honest*: mo
 
 ### 4.1 Splits as level sets
 
-At a node with region $N$, let a *generator* produce a scalar field $f_\theta : \mathbb{R}^d \to \mathbb{R}$. The candidate splits are the level sets
+At a node with region $N$, let a _generator_ produce a scalar field $f_\theta : \mathbb{R}^d \to \mathbb{R}$. The candidate splits are the level sets
 $$L_t = N \cap \{x : f_\theta(x) < t\}, \qquad R_t = N \cap \{x : f_\theta(x) \ge t\}.$$
 
-The same field also proposes *two-sided slabs*,
+The same field also proposes _two-sided slabs_,
 $$S_{t_1, t_2} = N \cap \{x : t_1 \le f_\theta(x) < t_2\},$$
 with the complement as the other child. A slab on an affine field is a band; on a radial quadratic it is a shell. Slabs matter because many lawful structures are thin on both sides of a level set. A one-sided split must cut one face of the band, then wait for a second split to cut the other, and greedy growth may refuse the first cut because it pays only jointly with the second. Section 9 shows that slabs cost nothing extra in oracle work.
 
@@ -219,7 +219,7 @@ Every node also considers one deliberately simple candidate: contracting the nod
 
 A leaf is the intersection of the parent region with a sequence of such sublevel, superlevel, or slab sets. Its measure is what the oracle in Section 5 must bound.
 
-This separation, with the generator *proposing* geometry and the codec *evaluating* it, is the architectural core of the method. It turns the "tree" into a recursive model decomposition with no fixed split language.
+This separation, with the generator _proposing_ geometry and the codec _evaluating_ it, is the architectural core of the method. It turns the "tree" into a recursive model decomposition with no fixed split language.
 
 ### 4.2 Fitting a field without fitting a split
 
@@ -240,8 +240,8 @@ Fitting a flexible field is expensive. Sweeping a threshold is cheap. The proced
 2. Fit $f_\theta$, and any hyperparameters such as $\gamma$ and $C$ for an RBF-SVM, on the fitting set only.
 3. Evaluate $z_i = f_\theta(x_i)$ on the holdout set and sort.
 4. For each candidate threshold $t$ (or threshold pair $t_1 < t_2$) between consecutive sorted values:
-    - read off the holdout counts $(n_L(t), n_R(t))$ in $O(1)$ amortized time;
-    - query the oracle for interval bounds on $V_L(t)$ and $V_R(t)$.
+   - read off the holdout counts $(n_L(t), n_R(t))$ in $O(1)$ amortized time;
+   - query the oracle for interval bounds on $V_L(t)$ and $V_R(t)$.
 5. Compute interval bounds on $G(t)$ and keep the threshold whose lower bound is largest, subject to it being positive.
 
 Two different kinds of evidence meet in this step:
@@ -254,11 +254,11 @@ A boundary that wraps tightly around fitting points creates apparent concentrati
 **Charging each component once.** A holdout split interacts with two-part accounting in two ways that are easy to get wrong. First, if $\theta$ is fitted on the fitting set alone, a decoder that has already received the fitting set can refit $\theta$ itself. Charging the full $C_{\text{split}}(\theta)$ while crediting compression only on the holdout points then counts the boundary's complexity twice. Second, sweeping many families, hyperparameters, and thresholds against the same holdout set quietly turns it into a second training set; that selection must be paid for. Two protocols are internally consistent:
 
 - **Two-stage conditional code.** Transmit the fitting points under the parent's code, with no gain credited. The decoder refits $f_\theta$ deterministically, so $\theta$ costs zero bits. The holdout points are then encoded with the split, and the charge is only for what the decoder cannot reconstruct: the family index ($\log_2$ of the number of families), the hyperparameter grid index, the threshold choice, and the KT branch code. The gain is credited on $n_{\text{hold}}$ points.
-- **Full-sample two-part code.** Use the holdout split only to *propose* and screen thresholds. Evaluate the final gain on all $n$ points at the node, charging the full $C_{\text{split}}(\theta, t)$ with the parameter encodings of Section 3.4.
+- **Full-sample two-part code.** Use the holdout split only to _propose_ and screen thresholds. Evaluate the final gain on all $n$ points at the node, charging the full $C_{\text{split}}(\theta, t)$ with the parameter encodings of Section 3.4.
 
 Either is honest. The first is cleaner when $\theta$ is expensive to describe, as with many support vectors; the second wastes no data when $\theta$ is cheap.
 
-A fully prequential variant (Dawid, 1984) removes the choice of holdout fraction. The code length of each point is computed under a model fitted only to earlier points. This gives a single honest number per candidate split. Its cost is geometric as much as statistical: every refit of $\theta$ changes the regions whose measure must be bounded. A *block-prequential* code over dyadic blocks (fit on the first $2^k$ points, encode the next $2^k$) keeps most of the benefit while calling the oracle only about $\log_2 n$ times per candidate.
+A fully prequential variant (Dawid, 1984) removes the choice of holdout fraction. The code length of each point is computed under a model fitted only to earlier points. This gives a single honest number per candidate split. Its cost is geometric as much as statistical: every refit of $\theta$ changes the regions whose measure must be bounded. A _block-prequential_ code over dyadic blocks (fit on the first $2^k$ points, encode the next $2^k$) keeps most of the benefit while calling the oracle only about $\log_2 n$ times per candidate.
 
 ### 4.4 Sweeping scale
 
@@ -274,7 +274,7 @@ Larger $\gamma$ allows tighter, more fragmented regions, but it typically increa
 
 ### 5.1 Interface
 
-The tree is only one consumer of the geometry. The more fundamental component is a *measure oracle* with roughly this interface:
+The tree is only one consumer of the geometry. The more fundamental component is a _measure oracle_ with roughly this interface:
 
     measure(region, tolerance)  -> [lower, upper]
     restrict(region, predicate) -> region
@@ -292,6 +292,7 @@ A region is a Boolean combination of predicates over a bounding box. The oracle 
 ### 5.2 Box subdivision as measure accumulation
 
 Let a region be $S = \{x \in B_0 : g_k(x) \le 0,\ k = 1..K\}$. Maintain a set of boxes, each tagged IN, OUT, or UNKNOWN. For a box $B$, compute bounds $\underline{g}_k(B) \le g_k(x) \le \overline{g}_k(B)$ for all $x \in B$, then classify:
+
 $$
 B \mapsto
 \begin{cases}
@@ -300,10 +301,11 @@ B \mapsto
 \text{UNKNOWN} & \text{otherwise.}
 \end{cases}
 $$
+
 Split UNKNOWN boxes, usually by bisecting the longest edge, and classify the children. At every stage,
 $$V^- = \sum_{B \in \text{IN}} \mu(B) \;\le\; \mu(S) \;\le\; V^- + \sum_{B \in \text{UNKNOWN}} \mu(B) = V^+ .$$
 
-This is interval branch-and-bound turned from optimization to integration. A branch-and-bound optimizer would discard a box once it cannot contain the optimum. Here a box is *banked* once its classification is certain.
+This is interval branch-and-bound turned from optimization to integration. A branch-and-bound optimizer would discard a box once it cannot contain the optimum. Here a box is _banked_ once its classification is certain.
 
 Two practical refinements apply:
 
@@ -327,11 +329,11 @@ For $q(x) = x^\top Q x + a^\top x + c$, the Hessian $H = Q + Q^\top$ is constant
 
 **Convex case ($H \succeq 0$).**
 
-- *Maximum:* a convex function on a box attains its maximum at a vertex. So $\max_B q = \max_v q(v)$ over the vertices. If every vertex satisfies $q(v) \le 0$, the whole box is IN.
-- *Minimum (cheap bound):* the supporting hyperplane at the center gives
+- _Maximum:_ a convex function on a box attains its maximum at a vertex. So $\max_B q = \max_v q(v)$ over the vertices. If every vertex satisfies $q(v) \le 0$, the whole box is IN.
+- _Minimum (cheap bound):_ the supporting hyperplane at the center gives
   $$q(x) \ge q(m) + \nabla q(m)^\top (x - m),$$
   whose minimum over the box is available in closed form via the affine rule of Section 5.3. If that bound is positive, the box is OUT.
-- *Minimum (exact):* when the cheap bound is inconclusive, the exact minimum solves a small convex box-constrained QP. If the unconstrained minimizer $-H^{-1}a$ lies inside the box, it is simply that point.
+- _Minimum (exact):_ when the cheap bound is inconclusive, the exact minimum solves a small convex box-constrained QP. If the unconstrained minimizer $-H^{-1}a$ lies inside the box, it is simply that point.
 
 **Concave case ($H \preceq 0$).** The roles reverse. The minimum is at a vertex, and the maximum is bounded above by the tangent plane, $q(x) \le q(m) + \nabla q(m)^\top(x - m)$.
 
@@ -348,9 +350,9 @@ An alternative is the αBB construction (Androulakis, Maranas & Floudas, 1995). 
 
 Vertex-based certificates raise an obvious cost question. A box in $d$ dimensions has $2^d$ vertices.
 
-**Inheritance under bisection.** When a box is bisected along one axis, each child inherits $2^{d-1}$ vertices from the parent. The other $2^{d-1}$ vertices lie on the cutting hyperplane and are *shared* between the two children. Producing both children therefore needs $2^{d-1}$ new evaluations, not $2^{d+1}$: a fourfold saving at every split.
+**Inheritance under bisection.** When a box is bisected along one axis, each child inherits $2^{d-1}$ vertices from the parent. The other $2^{d-1}$ vertices lie on the cutting hyperplane and are _shared_ between the two children. Producing both children therefore needs $2^{d-1}$ new evaluations, not $2^{d+1}$: a fourfold saving at every split.
 
-**Sharing across the whole subdivision.** Box corners in a dyadic subdivision of $B_0$ have dyadic rational coordinates. A hash map keyed on integer dyadic coordinates lets neighboring boxes reuse each other's corners, not just those of their parent. The subdivision tree thereby becomes a *geometric memoization structure*. Corner information propagates downward and sideways, and only genuinely new lattice points are evaluated. The map has its own costs: memory grows with the number of distinct corners touched, and for cheap predicates a lookup can cost more than an evaluation. In practice, passing corner arrays from parent to child captures most of the saving up to $d \approx 8$, and the global map earns its overhead mainly for expensive fields, such as RBFs with many centers.
+**Sharing across the whole subdivision.** Box corners in a dyadic subdivision of $B_0$ have dyadic rational coordinates. A hash map keyed on integer dyadic coordinates lets neighboring boxes reuse each other's corners, not just those of their parent. The subdivision tree thereby becomes a _geometric memoization structure_. Corner information propagates downward and sideways, and only genuinely new lattice points are evaluated. The map has its own costs: memory grows with the number of distinct corners touched, and for cheap predicates a lookup can cost more than an evaluation. In practice, passing corner arrays from parent to child captures most of the saving up to $d \approx 8$, and the global map earns its overhead mainly for expensive fields, such as RBFs with many centers.
 
 **Incremental evaluation.** For quadratics, a new vertex differs from a known one by a step $\delta$ along a single axis $k$:
 $$q(x + \delta e_k) = q(x) + \delta\, \partial_k q(x) + \tfrac{1}{2}\delta^2 H_{kk}.$$
@@ -378,13 +380,13 @@ and $\underline{f}(B)$ by exchanging $d_{i,\min}$ and $d_{i,\max}$. Then:
 
 Centers whose maximum possible contribution over $B$, $|c_i| e^{-\gamma d_{i,\min}^2}$, falls below a tolerance can be folded into a single error term and dropped from all descendants of $B$. This gives the RBF tier the same "constraint dropping" economy as the polynomial tiers.
 
-The bounds tighten as boxes shrink: the gap $d_{i,\max}^2 - d_{i,\min}^2$ is proportional to box diameter. Because the per-center bounds are taken independently, they ignore the fact that all terms are evaluated at the *same* point. Near the decision boundary, where positive and negative centers nearly cancel, a first-order Taylor model of $f$ about the box center (Section 5.2) is often much tighter and is worth trying before subdividing.
+The bounds tighten as boxes shrink: the gap $d_{i,\max}^2 - d_{i,\min}^2$ is proportional to box diameter. Because the per-center bounds are taken independently, they ignore the fact that all terms are evaluated at the _same_ point. Near the decision boundary, where positive and negative centers nearly cancel, a first-order Taylor model of $f$ about the box center (Section 5.2) is often much tighter and is worth trying before subdividing.
 
 ### 5.7 Tier 4: statistical fallback
 
 In high dimension, certified subdivision suffers the curse of dimensionality. The number of boundary boxes at resolution $r$ scales like $r^{-(d-1)}$ times the boundary area. The fallback is a randomized estimator: rejection sampling from simple enclosing sets, or random-walk methods for convex bodies. It reports a confidence interval in place of a certified one.
 
-The choice of interval matters because of how the intervals are used. A fixed-sample interval, such as Clopper–Pearson on the acceptance fraction, is valid only if the sample size is fixed in advance and the interval is consulted once. The racing loop of Section 6 does neither: it samples, looks, decides whether to sample more, and compares many candidates at once. The fallback should therefore use *anytime-valid confidence sequences* (Howard, Ramdas, McAuliffe & Sekhon, 2021), which remain valid under optional stopping, and allocate the failure probability $\delta$ across active candidates with a union bound such as Holm–Bonferroni.
+The choice of interval matters because of how the intervals are used. A fixed-sample interval, such as Clopper–Pearson on the acceptance fraction, is valid only if the sample size is fixed in advance and the interval is consulted once. The racing loop of Section 6 does neither: it samples, looks, decides whether to sample more, and compares many candidates at once. The fallback should therefore use _anytime-valid confidence sequences_ (Howard, Ramdas, McAuliffe & Sekhon, 2021), which remain valid under optional stopping, and allocate the failure probability $\delta$ across active candidates with a union bound such as Holm–Bonferroni.
 
 The proposal distribution matters as well. What the gain needs is $\log_2 V_L$, and the relative error of a rejection estimate grows like $\sqrt{(1-q)/(mq)}$ for acceptance fraction $q$ after $m$ samples. Sampling from the root domain is hopeless for small leaves. Samples should instead be drawn from the parent's surviving boxes (IN $\cup$ UNKNOWN), with IN boxes accounted exactly and only UNKNOWN boxes sampled, or from a minimum-volume enclosing ellipsoid of the parent region.
 
@@ -407,7 +409,8 @@ where $\ell_{\text{branch}}$ is $nH_2(p_L)$ or the KT code of Section 3.4. With 
 Since $q_L$ increases with $V_L$ and decreases with $V_R$, the oracle's bounds give
 $$\underline{q}_L = \frac{\hat V_L^-}{\hat V_L^- + V_R^+}, \qquad \overline{q}_L = \frac{V_L^+}{V_L^+ + \hat V_R^-}, \qquad \hat V^- = \max(V^-, v_\varepsilon),$$
 where the clamp applies the resolution floor of Section 7.5. By convexity, the maximum of $G$ over $[\underline q_L, \overline q_L]$ is at an endpoint, and the minimum is at $p_L$ if the interval contains it, otherwise at the nearer endpoint:
-$$G^+ = \max\big(G(\underline q_L),\, G(\overline q_L)\big), \qquad
+
+$$ G^+ = \max\big(G(\underline q_L),, G(\overline q_L)\big), \qquad
 G^- = \begin{cases} G(p_L) & p_L \in [\underline q_L, \overline q_L],\\ \min\big(G(\underline q_L),\, G(\overline q_L)\big) & \text{otherwise.}\end{cases}$$
 
 The floor keeps $G^+$ finite at cold start. Before anything is certified, $G^+$ equals the cost of locating the left-side points at full resolution, which is the largest saving physically possible, and it falls as soon as IN boxes are banked on either side.
@@ -642,3 +645,4 @@ The broader view is that the tree is a demonstration application. The more funda
 - Rissanen, J. (1978). Modeling by shortest data description. *Automatica*, 14(5), 465–471.
 - STree: Oblique tree classifier based on SVM nodes. Software, Doctorado-ML (GitHub; PyPI package `STree`).
 - Wong, W. H., & Ma, L. (2010). Optional Pólya tree and Bayesian inference. *Annals of Statistics*, 38(3), 1433–1459.
+$$

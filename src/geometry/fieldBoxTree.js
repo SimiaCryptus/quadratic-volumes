@@ -26,14 +26,24 @@ export class FieldBoxTree {
   _leaf(box, status, active) {
     const r = this.field.range(box);
     return {
-      box, status, active, vol: boxVolume(box), fmin: r.lo, fmax: r.hi, dead: false,
+      box,
+      status,
+      active,
+      vol: boxVolume(box),
+      fmin: r.lo,
+      fmax: r.hi,
+      dead: false,
     };
   }
 
   _build() {
     const cons = this.region.constraints;
     const heap = new MaxHeap();
-    const seed = classify(cons, cons.map((_, i) => i), this.region.box);
+    const seed = classify(
+      cons,
+      cons.map((_, i) => i),
+      this.region.box
+    );
     this.created = 1;
     if (seed.status === OUT) return;
     if (seed.status === IN) {
@@ -64,7 +74,8 @@ export class FieldBoxTree {
 
   /** Parent measure interval of the node region. */
   parentMeasure() {
-    let lo = 0, hi = 0;
+    let lo = 0,
+      hi = 0;
     for (const L of this.leaves) {
       if (L.dead) continue;
       hi += L.vol;
@@ -139,10 +150,12 @@ export class FieldBoxTree {
 
   // total volume with key strictly less than t
   static _sumLT(ix, t) {
-    let lo = 0, hi = ix.keys.length;
+    let lo = 0,
+      hi = ix.keys.length;
     while (lo < hi) {
       const m = (lo + hi) >> 1;
-      if (ix.keys[m] < t) lo = m + 1; else hi = m;
+      if (ix.keys[m] < t) lo = m + 1;
+      else hi = m;
     }
     return ix.pre[lo];
   }
@@ -151,8 +164,8 @@ export class FieldBoxTree {
   bounds(t) {
     this._index();
     const S = FieldBoxTree._sumLT;
-    const VLlo = S(this._inByFmax, t);                      // IN boxes, fmax < t
-    const VLhi = S(this._allByFmin, t);                     // any box with fmin < t
+    const VLlo = S(this._inByFmax, t); // IN boxes, fmax < t
+    const VLhi = S(this._allByFmin, t); // any box with fmin < t
     const VRlo = this._inByFmin.total - S(this._inByFmin, t);
     const VRhi = this._allByFmax.total - S(this._allByFmax, t);
     return {
@@ -164,7 +177,9 @@ export class FieldBoxTree {
   /** Certified bounds for the slab t1 <= f < t2 against its complement. */
   slabBounds(t1, t2) {
     this._index();
-    let lo = 0, hi = 0, total = 0;
+    let lo = 0,
+      hi = 0,
+      total = 0;
     for (const L of this._live) {
       total += L.vol;
       const inside = L.fmin >= t1 && L.fmax < t2;

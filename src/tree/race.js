@@ -1,9 +1,7 @@
 // Decision-directed refinement (idea.md §6.2). Candidates expose
 // evaluate() -> {gain:{lo,hi}, ...} and refine(budget) -> boxes used.
 
-export function race(states, {
-  budget = 8000, step = 750, onStep = null, maxRounds = 64,
-} = {}) {
+export function race(states, { budget = 8000, step = 750, onStep = null, maxRounds = 64 } = {}) {
   let active = [];
   for (const s of states) {
     const r = s.evaluate();
@@ -12,7 +10,8 @@ export function race(states, {
   let spent = 0;
   let rounds = 0;
   const snapshot = (note) =>
-    onStep && onStep({
+    onStep &&
+    onStep({
       note,
       bars: active.map((x) => ({
         label: x.r.label ?? x.s.label,
@@ -33,12 +32,16 @@ export function race(states, {
     if (lead.r.gain.lo >= rivalHi) break; // certified winner
 
     // refine the widest still-contested interval
-    let pick = null, bw = -1;
+    let pick = null,
+      bw = -1;
     for (const x of active) {
       if (x.s.frozen) continue;
       if (x !== lead && x.r.gain.hi <= lead.r.gain.lo) continue;
       const w = x.r.gain.hi - x.r.gain.lo;
-      if (w > bw) { bw = w; pick = x; }
+      if (w > bw) {
+        bw = w;
+        pick = x;
+      }
     }
     if (!pick || bw <= 1e-9) break;
 

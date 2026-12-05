@@ -45,8 +45,12 @@ export default {
       for (let m = 0; m < M && w < N; m++) {
         x = Rx * x * (1 - x);
         y = Ry * y * (1 - y);
-        let px = x, py = y;
-        if (noise > 0) { px += noise * rng.normal(); py += noise * rng.normal(); }
+        let px = x,
+          py = y;
+        if (noise > 0) {
+          px += noise * rng.normal();
+          py += noise * rng.normal();
+        }
         xs[w * 3 + 0] = Math.min(1, Math.max(0, s));
         xs[w * 3 + 1] = Math.min(1, Math.max(0, px));
         xs[w * 3 + 2] = Math.min(1, Math.max(0, py));

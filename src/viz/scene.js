@@ -5,7 +5,10 @@ export function createScene(container) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0e0e10);
   const camera = new THREE.PerspectiveCamera(
-    50, container.clientWidth / container.clientHeight, 0.01, 100
+    50,
+    container.clientWidth / container.clientHeight,
+    0.01,
+    100
   );
   camera.position.set(2.0, 1.6, 2.2);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -27,7 +30,8 @@ export function createScene(container) {
   scene.add(new THREE.AxesHelper(0.25));
 
   function resize() {
-    const w = container.clientWidth, h = container.clientHeight;
+    const w = container.clientWidth,
+      h = container.clientHeight;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);

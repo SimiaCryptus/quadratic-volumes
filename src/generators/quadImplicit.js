@@ -33,11 +33,9 @@ export const quadImplicit = {
       x[1] = points[i * 3 + 1];
       x[2] = points[i * 3 + 2];
       lift(x, m);
-      for (let a = 0; a < P; a++)
-        for (let b = a; b < P; b++) M[a][b] += m[a] * m[b];
+      for (let a = 0; a < P; a++) for (let b = a; b < P; b++) M[a][b] += m[a] * m[b];
     }
-    for (let a = 0; a < P; a++)
-      for (let b = 0; b < a; b++) M[a][b] = M[b][a];
+    for (let a = 0; a < P; a++) for (let b = 0; b < a; b++) M[a][b] = M[b][a];
 
     const { values, vectors } = symEig(M);
     const w = Float64Array.from(vectors[P - 1]); // smallest eigenvalue

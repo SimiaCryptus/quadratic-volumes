@@ -6,9 +6,7 @@ import { makeRng } from '../src/core/rng.js';
 import { lgamma, log2Binom, logsumexp2, h2, log2 } from '../src/core/special.js';
 import { MaxHeap } from '../src/core/heap.js';
 import { symEig, inverseSym, pca } from '../src/core/linalg.js';
-import {
-  kt, gainInterval, gainFromVolumes, paramBits,
-} from '../src/core/codelength.js';
+import { kt, gainInterval, gainFromVolumes, paramBits } from '../src/core/codelength.js';
 import { splitCost } from '../src/core/ledger.js';
 
 describe('core: special functions', () => {
@@ -37,24 +35,40 @@ describe('core: heap and RNG', () => {
   it('MaxHeap pops keys in non-increasing order', () => {
     const rng = makeRng(17);
     const h = new MaxHeap();
-    for (let i = 0; i < 500; i++) { const k = rng.uniform(); h.push(k, k); }
-    let prev = Infinity, n = 0;
-    while (h.size) { const v = h.pop(); assert(v <= prev, 'heap order violated'); prev = v; n++; }
+    for (let i = 0; i < 500; i++) {
+      const k = rng.uniform();
+      h.push(k, k);
+    }
+    let prev = Infinity,
+      n = 0;
+    while (h.size) {
+      const v = h.pop();
+      assert(v <= prev, 'heap order violated');
+      prev = v;
+      n++;
+    }
     assert(n === 500 && h.pop() === undefined, 'heap size mismatch');
   });
 
   it('RNG is deterministic, in range, and normal() has unit moments', () => {
-    const a = makeRng(42), b = makeRng(42);
+    const a = makeRng(42),
+      b = makeRng(42);
     for (let i = 0; i < 100; i++) {
       const u = a.uniform();
       assert(u === b.uniform(), 'same seed diverged');
       assert(u >= 0 && u < 1, 'uniform out of range');
     }
     const r = makeRng(9);
-    let s = 0, s2 = 0;
+    let s = 0,
+      s2 = 0;
     const M = 20000;
-    for (let i = 0; i < M; i++) { const z = r.normal(); s += z; s2 += z * z; }
-    const mean = s / M, varr = s2 / M - mean * mean;
+    for (let i = 0; i < M; i++) {
+      const z = r.normal();
+      s += z;
+      s2 += z * z;
+    }
+    const mean = s / M,
+      varr = s2 / M - mean * mean;
     note(`normal: mean=${mean.toFixed(4)} var=${varr.toFixed(4)}`);
     assert(Math.abs(mean) < 0.05 && Math.abs(varr - 1) < 0.05, 'normal moments off');
   });
@@ -73,8 +87,7 @@ describe('core: linear algebra', () => {
     it(`symEig (${n}x${n}): A v = λ v, orthonormal, sorted`, () => {
       const rng = makeRng(100 + n);
       const A = Array.from({ length: n }, () => new Float64Array(n));
-      for (let i = 0; i < n; i++)
-        for (let j = i; j < n; j++) A[i][j] = A[j][i] = rng.range(-1, 1);
+      for (let i = 0; i < n; i++) for (let j = i; j < n; j++) A[i][j] = A[j][i] = rng.range(-1, 1);
       const { values, vectors } = symEig(A);
       let worst = 0;
       for (let k = 0; k < n; k++) {
@@ -98,8 +111,9 @@ describe('core: linear algebra', () => {
   it('inverseSym gives A A⁻¹ = I for SPD A', () => {
     const rng = makeRng(5);
     const M = [0, 1, 2].map(() => [0, 1, 2].map(() => rng.range(-1, 1)));
-    const A = [0, 1, 2].map((i) => [0, 1, 2].map((j) =>
-      M.reduce((s, r) => s + r[i] * r[j], 0) + (i === j ? 1 : 0)));
+    const A = [0, 1, 2].map((i) =>
+      [0, 1, 2].map((j) => M.reduce((s, r) => s + r[i] * r[j], 0) + (i === j ? 1 : 0))
+    );
     const inv = inverseSym(A);
     for (let i = 0; i < 3; i++)
       for (let j = 0; j < 3; j++) {
@@ -112,7 +126,9 @@ describe('core: linear algebra', () => {
   it('pca recovers the direction of a noisy line', () => {
     const rng = makeRng(8);
     const dir = [0.6, 0.0, 0.8];
-    const N = 2000, pts = new Float64Array(N * 3), idx = [];
+    const N = 2000,
+      pts = new Float64Array(N * 3),
+      idx = [];
     for (let i = 0; i < N; i++) {
       const t = rng.uniform();
       for (let k = 0; k < 3; k++) pts[i * 3 + k] = 0.1 + 0.8 * t * dir[k] + 0.002 * rng.normal();
@@ -127,17 +143,32 @@ describe('core: linear algebra', () => {
 
 describe('core: code-length properties', () => {
   it('KT is symmetric and grows with n', () => {
-    for (const [a, b] of [[3, 7], [0, 5], [100, 1], [40, 40]]) {
+    for (const [a, b] of [
+      [3, 7],
+      [0, 5],
+      [100, 1],
+      [40, 40],
+    ]) {
       assertClose(kt(a, b), kt(b, a), 1e-10, `KT(${a},${b})`);
     }
     assert(kt(10, 0) < kt(100, 0), 'kt(n,0) should increase with n');
   });
 
   it('exact volume intervals collapse the gain interval to the point gain', () => {
-    const nL = 120, nR = 80, VL = 0.13, VR = 0.61, bb = kt(nL, nR), c = 7;
+    const nL = 120,
+      nR = 80,
+      VL = 0.13,
+      VR = 0.61,
+      bb = kt(nL, nR),
+      c = 7;
     const iv = gainInterval({
-      nL, nR, VL: { lo: VL, hi: VL }, VR: { lo: VR, hi: VR },
-      vEps: 2 ** -30, branchBits: bb, cSplit: c,
+      nL,
+      nR,
+      VL: { lo: VL, hi: VL },
+      VR: { lo: VR, hi: VR },
+      vEps: 2 ** -30,
+      branchBits: bb,
+      cSplit: c,
     });
     const g = gainFromVolumes({ nL, nR, VL, VR, branchBits: bb, cSplit: c });
     assertClose(iv.lo, g, 1e-9, 'G- = G');
@@ -147,8 +178,11 @@ describe('core: code-length properties', () => {
 
   it('probabilistic provenance propagates into the gain interval', () => {
     const iv = gainInterval({
-      nL: 5, nR: 5, VL: { lo: 0.1, hi: 0.2, kind: 'probabilistic' },
-      VR: { lo: 0.5, hi: 0.6, kind: 'certified' }, vEps: 2 ** -30,
+      nL: 5,
+      nR: 5,
+      VL: { lo: 0.1, hi: 0.2, kind: 'probabilistic' },
+      VR: { lo: 0.5, hi: 0.6, kind: 'certified' },
+      vEps: 2 ** -30,
       branchBits: kt(5, 5),
     });
     assert(iv.kind === 'probabilistic', 'provenance lost');

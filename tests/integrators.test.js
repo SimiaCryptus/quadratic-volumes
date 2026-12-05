@@ -9,7 +9,10 @@ import { QuadraticField } from '../src/geometry/predicates/quadratic.js';
 import { Region, constraint, complementConstraint } from '../src/geometry/region.js';
 import { measure, measureBoxes } from '../src/geometry/oracle.js';
 import {
-  measurePolytope, isPolytopeRegion, PolytopeSweep, NotPolytopeError,
+  measurePolytope,
+  isPolytopeRegion,
+  PolytopeSweep,
+  NotPolytopeError,
 } from '../src/geometry/polytope.js';
 import { measureMC, bernoulliCS, MonteCarloSweep } from '../src/geometry/monteCarlo.js';
 import { trainTree } from '../src/tree/train.js';
@@ -17,7 +20,15 @@ import noisyPlane from '../datasets/noisyPlane.js';
 
 const SLAB_TRUTH = 0.448 / 3; // Irwin-Hall: 1.4 <= x+y+z < 1.6
 const ball = (r = 0.3) =>
-  new QuadraticField([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [-1, -1, -1], 0.75 - r * r);
+  new QuadraticField(
+    [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+    [-1, -1, -1],
+    0.75 - r * r
+  );
 
 describe('polytope integrator: exact linear volumes', () => {
   it('cube, axis cut, corner simplex', () => {
@@ -42,7 +53,8 @@ describe('polytope integrator: exact linear volumes', () => {
   it('empty and degenerate regions measure 0', () => {
     const cube = new Region(unitBox(3));
     const empty = cube.withAll([
-      constraint(axisField(0), 'lt', 0.2), constraint(axisField(0), 'ge', 0.8),
+      constraint(axisField(0), 'lt', 0.2),
+      constraint(axisField(0), 'ge', 0.8),
     ]);
     assert(measurePolytope(empty).value === 0, 'disjoint cuts');
     const corner = cube.with(constraint(new AffineField([1, 1, 1], 0), 'lt', 0));
@@ -51,7 +63,8 @@ describe('polytope integrator: exact linear volumes', () => {
 
   it('contract constraints are flattened', () => {
     const cons = [];
-    const lo = [0.1, 0.2, 0.3], hi = [0.6, 0.45, 0.9];
+    const lo = [0.1, 0.2, 0.3],
+      hi = [0.6, 0.45, 0.9];
     for (let k = 0; k < 3; k++) {
       cons.push(constraint(axisField(k), 'ge', lo[k]));
       cons.push(constraint(axisField(k), 'lt', hi[k]));
@@ -64,7 +77,10 @@ describe('polytope integrator: exact linear volumes', () => {
     const rng = makeRng(31);
     for (let t = 0; t < 30; t++) {
       const lo = [0, 1, 2].map(() => rng.range(-0.5, 0.3));
-      const box = makeBox(lo, lo.map((v) => v + rng.range(0.3, 1)));
+      const box = makeBox(
+        lo,
+        lo.map((v) => v + rng.range(0.3, 1))
+      );
       const cons = [];
       for (let k = 0; k < 1 + rng.int(4); k++) {
         const f = new AffineField([rng.range(-1, 1), rng.range(-1, 1), rng.range(-1, 1)], 0);
@@ -76,8 +92,10 @@ describe('polytope integrator: exact linear volumes', () => {
       const r = new Region(box, cons);
       const exact = measurePolytope(r).value;
       const b = measureBoxes(r, { minWidth: 1 / 64, maxBoxes: 200000 });
-      assert(b.lo - 1e-9 <= exact && exact <= b.hi + 1e-9,
-        `case ${t}: ${exact} outside [${b.lo}, ${b.hi}]`);
+      assert(
+        b.lo - 1e-9 <= exact && exact <= b.hi + 1e-9,
+        `case ${t}: ${exact} outside [${b.lo}, ${b.hi}]`
+      );
     }
     note('30 random polytopes inside their certified brackets');
   });
@@ -86,7 +104,11 @@ describe('polytope integrator: exact linear volumes', () => {
     const r = new Region(unitBox(3), [constraint(ball(), 'lt', 0)]);
     assert(!isPolytopeRegion(r), 'ball is not a polytope');
     let threw = false;
-    try { measurePolytope(r); } catch (e) { threw = e instanceof NotPolytopeError; }
+    try {
+      measurePolytope(r);
+    } catch (e) {
+      threw = e instanceof NotPolytopeError;
+    }
     assert(threw, 'expected NotPolytopeError');
     const m = measure(r, { method: 'polytope', minWidth: 1 / 64, maxBoxes: 200000 });
     const truth = (4 / 3) * Math.PI * 0.027;
@@ -110,18 +132,25 @@ describe('polytope integrator: exact linear volumes', () => {
 
 describe('Monte Carlo integrator', () => {
   it('bernoulliCS contains the empirical mean and stays in [0,1]', () => {
-    for (const [h, m] of [[0, 100], [100, 100], [37, 200], [1, 5000]]) {
+    for (const [h, m] of [
+      [0, 100],
+      [100, 100],
+      [37, 200],
+      [1, 5000],
+    ]) {
       const c = bernoulliCS(h, m, 1e-3);
       assert(c.lo >= 0 && c.hi <= 1 && c.lo <= h / m && h / m <= c.hi, `${h}/${m}`);
     }
-    const a = bernoulliCS(500, 1000), b = bernoulliCS(5000, 10000);
+    const a = bernoulliCS(500, 1000),
+      b = bernoulliCS(5000, 10000);
     assert(b.hi - b.lo < a.hi - a.lo, 'interval must shrink with m');
   });
 
   it('covers the true ball volume across seeds', () => {
     const r = new Region(unitBox(3), [constraint(ball(), 'lt', 0)]);
     const truth = (4 / 3) * Math.PI * 0.027;
-    let covered = 0, width = 0;
+    let covered = 0,
+      width = 0;
     const runs = 40;
     for (let s = 1; s <= runs; s++) {
       const m = measureMC(r, { samples: 2000, delta: 0.05, seed: s, coverBoxes: 300 });
@@ -140,11 +169,17 @@ describe('Monte Carlo integrator', () => {
 
   it('MonteCarloSweep brackets threshold volumes and tightens on refine', () => {
     const region = new Region(unitBox(3));
-    const sw = new MonteCarloSweep(region, axisField(0), { seed: 3, delta: 1e-3, initialSamples: 2000 });
+    const sw = new MonteCarloSweep(region, axisField(0), {
+      seed: 3,
+      delta: 1e-3,
+      initialSamples: 2000,
+    });
     const w0 = sw.bounds(0.3).VL;
     sw.refine([0.3], 5000);
     const w1 = sw.bounds(0.3).VL;
-    note(`VL(0.3): [${w0.lo.toFixed(4)}, ${w0.hi.toFixed(4)}] -> [${w1.lo.toFixed(4)}, ${w1.hi.toFixed(4)}]`);
+    note(
+      `VL(0.3): [${w0.lo.toFixed(4)}, ${w0.hi.toFixed(4)}] -> [${w1.lo.toFixed(4)}, ${w1.hi.toFixed(4)}]`
+    );
     assert(w0.lo <= 0.3 && 0.3 <= w0.hi && w1.lo <= 0.3 && 0.3 <= w1.hi, 'truth outside');
     assert(w1.hi - w1.lo < w0.hi - w0.lo, 'refine did not tighten');
     const s = sw.slabBounds(0.2, 0.5).VL;
@@ -155,8 +190,13 @@ describe('Monte Carlo integrator', () => {
 describe('integrators end-to-end', () => {
   const xs = noisyPlane.generate({ w: 0.01 }, makeRng(1), 3000);
   const base = {
-    vEps: 2 ** -30, maxDepth: 1, nMin: 200, families: ['tightBox', 'affinePCA'],
-    slabs: true, maxThresholds: 16, raceBudget: 2000,
+    vEps: 2 ** -30,
+    maxDepth: 1,
+    nMin: 200,
+    families: ['tightBox', 'affinePCA'],
+    slabs: true,
+    maxThresholds: 16,
+    raceBudget: 2000,
     measureOpts: { maxBoxes: 40000, minWidth: 1 / 64 },
     treeOpts: { maxBoxes: 40000, minWidth: 1 / 64, initialBoxes: 2000 },
   };

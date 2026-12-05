@@ -28,9 +28,12 @@ describe('9. monotone tightening and analytic volumes (affine)', () => {
       const r = new Region(unitBox(3), [constraint(axisField(0), 'lt', t)]);
       const m = measure(r, { maxBoxes: 400000, minWidth: h });
       const k = Math.ceil(t / h - 1e-12);
-      const lo = (k - 1) * h, hi = k * h;
-      note(`x<${t}: [${m.lo.toFixed(6)}, ${m.hi.toFixed(6)}] ` +
-           `expected [${lo.toFixed(6)}, ${hi.toFixed(6)}], created=${m.created}`);
+      const lo = (k - 1) * h,
+        hi = k * h;
+      note(
+        `x<${t}: [${m.lo.toFixed(6)}, ${m.hi.toFixed(6)}] ` +
+          `expected [${lo.toFixed(6)}, ${hi.toFixed(6)}], created=${m.created}`
+      );
       assert(m.lo <= t + 1e-12 && t <= m.hi + 1e-12, 'truth outside interval');
       assertClose(m.lo, lo, 1e-12, `t=${t} lower`);
       assertClose(m.hi, hi, 1e-12, `t=${t} upper`);
@@ -52,12 +55,16 @@ describe('9. monotone tightening and analytic volumes (affine)', () => {
     const f = new AffineField([1, 1, 1], 0);
     const r = new Region(unitBox(3), [constraint(f, 'lt', 1)]);
     const truth = 1 / 6;
-    let plo = -Infinity, phi = Infinity, pgap = null;
+    let plo = -Infinity,
+      phi = Infinity,
+      pgap = null;
     for (const mw of [1 / 8, 1 / 16, 1 / 32, 1 / 64]) {
       const m = measure(r, { maxBoxes: 400000, minWidth: mw });
       const gap = m.hi - m.lo;
-      note(`h=${mw}: [${m.lo.toFixed(6)}, ${m.hi.toFixed(6)}] gap=${gap.toExponential(3)} ` +
-           `(theory ≈ ${(1.5 * mw).toExponential(3)})`);
+      note(
+        `h=${mw}: [${m.lo.toFixed(6)}, ${m.hi.toFixed(6)}] gap=${gap.toExponential(3)} ` +
+          `(theory ≈ ${(1.5 * mw).toExponential(3)})`
+      );
       assert(m.lo <= truth + 1e-12 && truth <= m.hi + 1e-12, 'truth outside interval');
       assert(m.lo >= plo - 1e-12, 'lower bound decreased');
       assert(m.hi <= phi + 1e-12, 'upper bound increased');
@@ -65,7 +72,9 @@ describe('9. monotone tightening and analytic volumes (affine)', () => {
       if (pgap !== null) {
         assert(gap / pgap < 0.6, `gap ratio ${gap / pgap} does not ~halve`);
       }
-      plo = m.lo; phi = m.hi; pgap = gap;
+      plo = m.lo;
+      phi = m.hi;
+      pgap = gap;
     }
   });
 
@@ -94,21 +103,25 @@ describe('9. monotone tightening and analytic volumes (affine)', () => {
 
 describe('11. shared sweep agrees with independent oracle calls', () => {
   it('FieldBoxTree bounds bracket measure() for every threshold', () => {
-    const region = new Region(unitBox(3), [
-      constraint(axisField(2), 'lt', 0.8),
-    ]);
+    const region = new Region(unitBox(3), [constraint(axisField(2), 'lt', 0.8)]);
     const f = new AffineField([0.6, -0.5, 0.3], -0.05);
     const tree = new FieldBoxTree(region, f, { minWidth: 1 / 64, maxBoxes: 200000 });
     const ts = [-0.2, -0.05, 0.0, 0.08, 0.2];
     tree.refine(ts, 20000);
     for (const t of ts) {
       const b = tree.bounds(t);
-      const mL = measure(region.with(constraint(f, 'lt', t)),
-        { minWidth: 1 / 64, maxBoxes: 200000 });
-      const mR = measure(region.with(constraint(f, 'ge', t)),
-        { minWidth: 1 / 64, maxBoxes: 200000 });
-      note(`t=${t}: sweep VL=[${b.VL.lo.toFixed(4)},${b.VL.hi.toFixed(4)}] ` +
-           `oracle=[${mL.lo.toFixed(4)},${mL.hi.toFixed(4)}]`);
+      const mL = measure(region.with(constraint(f, 'lt', t)), {
+        minWidth: 1 / 64,
+        maxBoxes: 200000,
+      });
+      const mR = measure(region.with(constraint(f, 'ge', t)), {
+        minWidth: 1 / 64,
+        maxBoxes: 200000,
+      });
+      note(
+        `t=${t}: sweep VL=[${b.VL.lo.toFixed(4)},${b.VL.hi.toFixed(4)}] ` +
+          `oracle=[${mL.lo.toFixed(4)},${mL.hi.toFixed(4)}]`
+      );
       assert(b.VL.lo <= mL.hi + 1e-9 && mL.lo <= b.VL.hi + 1e-9, 'VL intervals disjoint');
       assert(b.VR.lo <= mR.hi + 1e-9 && mR.lo <= b.VR.hi + 1e-9, 'VR intervals disjoint');
       assert(b.VL.lo <= b.VL.hi && b.VR.lo <= b.VR.hi, 'malformed interval');
@@ -152,8 +165,10 @@ describe('11. shared sweep agrees with independent oracle calls', () => {
     const tree = new FieldBoxTree(region, f, { minWidth: 1 / 64, maxBoxes: 200000 });
     tree.refine([1.4, 1.6], 50000);
     const sb = tree.slabBounds(1.4, 1.6);
-    note(`slab VL=[${sb.VL.lo.toFixed(5)}, ${sb.VL.hi.toFixed(5)}] ` +
-         `VR=[${sb.VR.lo.toFixed(5)}, ${sb.VR.hi.toFixed(5)}] exact=${SLAB_TRUTH.toFixed(5)}`);
+    note(
+      `slab VL=[${sb.VL.lo.toFixed(5)}, ${sb.VL.hi.toFixed(5)}] ` +
+        `VR=[${sb.VR.lo.toFixed(5)}, ${sb.VR.hi.toFixed(5)}] exact=${SLAB_TRUTH.toFixed(5)}`
+    );
     assert(sb.VL.lo <= SLAB_TRUTH && SLAB_TRUTH <= sb.VL.hi, 'slab outside VL');
     assert(sb.VR.lo <= 1 - SLAB_TRUTH && 1 - SLAB_TRUTH <= sb.VR.hi, 'complement outside VR');
   });

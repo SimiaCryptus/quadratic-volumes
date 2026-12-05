@@ -27,8 +27,7 @@ export function createSurfaceLayer(scene) {
         if (drawn >= maxSurfaces) break;
         const f = s.field && fieldFromJSON(s.field);
         if (!f) continue;
-        const levels = s.kind === 'slabIn' || s.kind === 'slabOut'
-          ? [s.t, s.t2] : [s.t];
+        const levels = s.kind === 'slabIn' || s.kind === 'slabOut' ? [s.t, s.t2] : [s.t];
         for (const t of levels) {
           const pos = marchingTets(f, box, t, res);
           if (!pos.length) continue;
@@ -38,7 +37,9 @@ export function createSurfaceLayer(scene) {
           const hue = (s.depth * 0.13) % 1;
           const mat = new THREE.MeshBasicMaterial({
             color: new THREE.Color().setHSL(hue, 0.6, 0.6),
-            transparent: true, opacity: 0.35, side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.35,
+            side: THREE.DoubleSide,
             depthWrite: false,
           });
           group.add(new THREE.Mesh(g, mat));
@@ -46,7 +47,9 @@ export function createSurfaceLayer(scene) {
         drawn++;
       }
     },
-    setVisible(v) { group.visible = v; },
+    setVisible(v) {
+      group.visible = v;
+    },
     clear,
   };
 }

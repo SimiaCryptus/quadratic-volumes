@@ -17,8 +17,7 @@ export const quadEllipsoid = {
 
     // f(x) = (x-m)^T S (x-m) = x^T S x - 2 (S m)^T x + m^T S m
     const Sm = new Float64Array(d);
-    for (let i = 0; i < d; i++)
-      for (let j = 0; j < d; j++) Sm[i] += S[i][j] * m[j];
+    for (let i = 0; i < d; i++) for (let j = 0; j < d; j++) Sm[i] += S[i][j] * m[j];
     let c = 0;
     for (let i = 0; i < d; i++) c += m[i] * Sm[i];
     const a = new Float64Array(d);

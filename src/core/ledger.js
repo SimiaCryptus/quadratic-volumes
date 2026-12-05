@@ -31,8 +31,7 @@ export function splitCost(o) {
   let bits = TOPOLOGY_BIT + familyBits(numFamilies) + gridBits(gridSize);
   bits += slab ? slabBits(numThresholds) : thresholdBits(numThresholds);
   if (protocol !== 'conditional') {
-    bits +=
-      explicitParamBits !== null ? explicitParamBits : paramBits(n, paramCount);
+    bits += explicitParamBits !== null ? explicitParamBits : paramBits(n, paramCount);
   }
   return bits;
 }

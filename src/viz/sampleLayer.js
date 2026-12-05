@@ -16,18 +16,24 @@ export function createSampleLayer(scene) {
       }
       if (!xs || !xs.length) return;
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute(
-        'position', new THREE.BufferAttribute(Float32Array.from(xs), 3)
-      );
+      geo.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(xs), 3));
       obj = new THREE.Points(
         geo,
         new THREE.PointsMaterial({
-          size: 0.007, color: 0xff4fd8, transparent: true, opacity: 0.75,
+          size: 0.007,
+          color: 0xff4fd8,
+          transparent: true,
+          opacity: 0.75,
         })
       );
       scene.add(obj);
     },
-    setVisible(v) { if (obj) obj.visible = v; },
-    clear() { if (obj) scene.remove(obj); obj = null; },
+    setVisible(v) {
+      if (obj) obj.visible = v;
+    },
+    clear() {
+      if (obj) scene.remove(obj);
+      obj = null;
+    },
   };
 }

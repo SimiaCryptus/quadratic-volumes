@@ -9,7 +9,11 @@ import { quadEllipsoid } from './quadEllipsoid.js';
 import { quadImplicit } from './quadImplicit.js';
 
 export const GENERATORS = {
-  tightBox, axis, affinePCA, quadEllipsoid, quadImplicit,
+  tightBox,
+  axis,
+  affinePCA,
+  quadEllipsoid,
+  quadImplicit,
 };
 
 export function resolveGenerators(names) {

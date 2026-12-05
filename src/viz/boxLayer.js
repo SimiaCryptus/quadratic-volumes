@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 
 const PALETTE = [
-  0x66ccff, 0xffcc66, 0x99ff99, 0xff8888, 0xcc99ff, 0x66ffcc,
-  0xffaa44, 0x88aaff, 0xdddd66, 0xff66aa,
+  0x66ccff, 0xffcc66, 0x99ff99, 0xff8888, 0xcc99ff, 0x66ffcc, 0xffaa44, 0x88aaff, 0xdddd66,
+  0xff66aa,
 ];
 
 export function createBoxLayer(scene) {
@@ -26,7 +26,10 @@ export function createBoxLayer(scene) {
       const n = boxes.length / 6;
       if (!n) return;
       const mat = new THREE.MeshBasicMaterial({
-        vertexColors: true, transparent: true, opacity, depthWrite: false,
+        vertexColors: true,
+        transparent: true,
+        opacity,
+        depthWrite: false,
       });
       mesh = new THREE.InstancedMesh(geo, mat, n);
       const m = new THREE.Matrix4();
@@ -37,9 +40,7 @@ export function createBoxLayer(scene) {
         const sy = Math.max(1e-6, boxes[o + 4] - boxes[o + 1]);
         const sz = Math.max(1e-6, boxes[o + 5] - boxes[o + 2]);
         m.makeScale(sx, sy, sz);
-        m.setPosition(
-          boxes[o] + sx / 2, boxes[o + 1] + sy / 2, boxes[o + 2] + sz / 2
-        );
+        m.setPosition(boxes[o] + sx / 2, boxes[o + 1] + sy / 2, boxes[o + 2] + sz / 2);
         mesh.setMatrixAt(i, m);
         c.setHex(PALETTE[(ids ? ids[i] : 0) % PALETTE.length]);
         mesh.setColorAt(i, c);
@@ -48,7 +49,9 @@ export function createBoxLayer(scene) {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       scene.add(mesh);
     },
-    setVisible(v) { if (mesh) mesh.visible = v; },
+    setVisible(v) {
+      if (mesh) mesh.visible = v;
+    },
     clear: dispose,
   };
 }

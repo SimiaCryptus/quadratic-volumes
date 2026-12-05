@@ -5,8 +5,8 @@ export function createLedgerView(canvas) {
   const ctx = canvas.getContext('2d');
   return {
     draw({ baseline = 30, total = 30, modelPerPoint = 0 }) {
-      const w = canvas.width = canvas.clientWidth || 280;
-      const h = canvas.height = 40;
+      const w = (canvas.width = canvas.clientWidth || 280);
+      const h = (canvas.height = 40);
       ctx.clearRect(0, 0, w, h);
       const scale = w / Math.max(baseline, total + modelPerPoint, 1e-9);
       ctx.fillStyle = '#26262b';
@@ -19,7 +19,8 @@ export function createLedgerView(canvas) {
       ctx.font = '10px ui-monospace, monospace';
       ctx.fillText(
         `${total.toFixed(2)} + ${modelPerPoint.toFixed(3)} model / ${baseline.toFixed(0)} bits/pt`,
-        2, 32
+        2,
+        32
       );
     },
   };

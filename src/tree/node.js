@@ -7,12 +7,19 @@ export function makeLeaf({ region, idx, measure, depth }) {
   return { type: 'leaf', region, idx, n: idx.length, measure, depth };
 }
 
-export function makeNode({
-  constraint, cost, gain, left, right, depth, family, label, VL, VR,
-}) {
+export function makeNode({ constraint, cost, gain, left, right, depth, family, label, VL, VR }) {
   return {
-    type: 'node', constraint, cost, gain, left, right, depth, family, label,
-    VL: VL || null, VR: VR || null,
+    type: 'node',
+    constraint,
+    cost,
+    gain,
+    left,
+    right,
+    depth,
+    family,
+    label,
+    VL: VL || null,
+    VR: VR || null,
   };
 }
 export function* walkNodes(node) {
@@ -23,20 +30,24 @@ export function* walkNodes(node) {
 }
 
 export function* walkLeaves(node) {
-  if (node.type === 'leaf') { yield node; return; }
+  if (node.type === 'leaf') {
+    yield node;
+    return;
+  }
   yield* walkLeaves(node.left);
   yield* walkLeaves(node.right);
 }
 
 export function countNodes(node) {
   if (node.type === 'leaf') return { leaves: 1, splits: 0 };
-  const a = countNodes(node.left), b = countNodes(node.right);
+  const a = countNodes(node.left),
+    b = countNodes(node.right);
   return { leaves: a.leaves + b.leaves, splits: a.splits + b.splits + 1 };
 }
 
 export function treeText(node, indent = '') {
   if (node.type === 'leaf') {
-     const V = node.measure || { lo: 0, hi: 0 };
+    const V = node.measure || { lo: 0, hi: 0 };
     return `${indent}leaf n=${node.n} V∈[${V.lo.toExponential(2)}, ${V.hi.toExponential(2)}]\n`;
   }
   const g = node.gain;
@@ -57,7 +68,9 @@ export function collectSplits(node, out = []) {
     constraints:
       c.kind === 'contract'
         ? c.constraints.map((k) => ({
-            kind: k.kind, t: k.t, field: fieldToJSON(k.field),
+            kind: k.kind,
+            t: k.t,
+            field: fieldToJSON(k.field),
           }))
         : null,
     depth: node.depth,

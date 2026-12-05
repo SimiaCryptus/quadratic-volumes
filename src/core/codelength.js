@@ -13,8 +13,7 @@ export const TOPOLOGY_BIT = 1;
 export function kt(nL, nR) {
   const n = nL + nR;
   if (n === 0) return 0;
-  const ln =
-    lgamma(nL + 0.5) + lgamma(nR + 0.5) - Math.log(Math.PI) - lgamma(n + 1);
+  const ln = lgamma(nL + 0.5) + lgamma(nR + 0.5) - Math.log(Math.PI) - lgamma(n + 1);
   return -ln / LN2;
 }
 
@@ -66,9 +65,7 @@ export function gridBits(gridSize) {
 export function gainAtShare(qL, nL, nR, branchBits, cSplit) {
   if (qL <= 0) return nL > 0 ? Infinity : -branchBits - cSplit;
   if (qL >= 1) return nR > 0 ? Infinity : -branchBits - cSplit;
-  return (
-    nL * log2(1 / qL) + nR * log2(1 / (1 - qL)) - branchBits - cSplit
-  );
+  return nL * log2(1 / qL) + nR * log2(1 / (1 - qL)) - branchBits - cSplit;
 }
 
 /**
@@ -78,9 +75,7 @@ export function gainAtShare(qL, nL, nR, branchBits, cSplit) {
 export function gainFromVolumes({ nL, nR, VL, VR, branchBits, cSplit }) {
   const n = nL + nR;
   const VP = VL + VR;
-  return (
-    n * log2(VP) - nL * log2(VL) - nR * log2(VR) - branchBits - cSplit
-  );
+  return n * log2(VP) - nL * log2(VL) - nR * log2(VR) - branchBits - cSplit;
 }
 
 /**
@@ -88,15 +83,7 @@ export function gainFromVolumes({ nL, nR, VL, VR, branchBits, cSplit }) {
  * Uses the share parameterization plus strict convexity of G in qL, and the
  * resolution floor v_eps to keep G+ finite at cold start.
  */
-export function gainInterval({
-  nL,
-  nR,
-  VL,
-  VR,
-  vEps = 0,
-  branchBits,
-  cSplit = 0,
-}) {
+export function gainInterval({ nL, nR, VL, VR, vEps = 0, branchBits, cSplit = 0 }) {
   const n = nL + nR;
   const pL = n > 0 ? nL / n : 0;
 
@@ -120,9 +107,7 @@ export function gainInterval({
   }
 
   const kind =
-    VL.kind === 'probabilistic' || VR.kind === 'probabilistic'
-      ? 'probabilistic'
-      : 'certified';
+    VL.kind === 'probabilistic' || VR.kind === 'probabilistic' ? 'probabilistic' : 'certified';
   return { lo, hi, kind, qLo, qHi, pL };
 }
 

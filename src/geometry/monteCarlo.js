@@ -26,19 +26,23 @@ export function bernoulliCS(hits, m, delta = 1e-3) {
   const L = Math.log((2 * m * (m + 1)) / delta) / m;
   let lo = 0;
   if (p > 0) {
-    let a = 0, b = p;
+    let a = 0,
+      b = p;
     for (let i = 0; i < 60; i++) {
       const q = 0.5 * (a + b);
-      if (klBern(p, q) > L) a = q; else b = q;
+      if (klBern(p, q) > L) a = q;
+      else b = q;
     }
     lo = a;
   }
   let hi = 1;
   if (p < 1) {
-    let a = p, b = 1;
+    let a = p,
+      b = 1;
     for (let i = 0; i < 60; i++) {
       const q = 0.5 * (a + b);
-      if (klBern(p, q) > L) b = q; else a = q;
+      if (klBern(p, q) > L) b = q;
+      else a = q;
     }
     hi = b;
   }
@@ -62,10 +66,12 @@ export class CoverSampler {
   /** Fill x with a uniform point; return the index of the chosen box. */
   draw(rng, x) {
     const u = rng.uniform() * this.total;
-    let lo = 0, hi = this.cum.length - 1;
+    let lo = 0,
+      hi = this.cum.length - 1;
     while (lo < hi) {
       const m = (lo + hi) >> 1;
-      if (this.cum[m] < u) lo = m + 1; else hi = m;
+      if (this.cum[m] < u) lo = m + 1;
+      else hi = m;
     }
     const b = this.boxes[lo];
     for (let k = 0; k < b.lo.length; k++) x[k] = b.lo[k] + (b.hi[k] - b.lo[k]) * rng.uniform();
@@ -78,9 +84,7 @@ export class CoverSampler {
  * opts: samples, delta, seed, coverBoxes, minWidth, collect
  */
 export function measureMC(region, opts = {}) {
-  const {
-    samples = 4000, delta = 1e-3, seed = 1, minWidth = 1 / 1024, collect = false,
-  } = opts;
+  const { samples = 4000, delta = 1e-3, seed = 1, minWidth = 1 / 1024, collect = false } = opts;
   const coverBoxes = opts.coverBoxes ?? Math.min(opts.maxBoxes ?? 2000, 2000);
   const cover = measureBoxes(region, { maxBoxes: coverBoxes, minWidth, collect: true });
   const vIn = cover.lo;
@@ -119,10 +123,19 @@ export function measureMC(region, opts = {}) {
  * region answers every threshold and slab; refine() draws more samples.
  */
 export class MonteCarloSweep {
-  constructor(region, field, {
-    seed = 1, delta = 1e-3, coverBoxes = 2000, minWidth = 1 / 1024,
-    initialSamples = 4000, maxSamples = 200000, samplesPerBox = 4,
-  } = {}) {
+  constructor(
+    region,
+    field,
+    {
+      seed = 1,
+      delta = 1e-3,
+      coverBoxes = 2000,
+      minWidth = 1 / 1024,
+      initialSamples = 4000,
+      maxSamples = 200000,
+      samplesPerBox = 4,
+    } = {}
+  ) {
     this.method = 'monteCarlo';
     this.region = region;
     this.field = field;
@@ -156,10 +169,12 @@ export class MonteCarloSweep {
   _countBelow(t) {
     if (!this.sorted) this.sorted = Float64Array.from(this.vals).sort();
     const a = this.sorted;
-    let lo = 0, hi = a.length;
+    let lo = 0,
+      hi = a.length;
     while (lo < hi) {
       const m = (lo + hi) >> 1;
-      if (a[m] < t) lo = m + 1; else hi = m;
+      if (a[m] < t) lo = m + 1;
+      else hi = m;
     }
     return lo;
   }

@@ -7,7 +7,8 @@ export default {
     w: { value: 0.01, min: 0.001, max: 0.08, step: 0.001 },
   },
   generate(params, rng, N = 20000) {
-    const r = params.r ?? 0.3, w = params.w ?? 0.01;
+    const r = params.r ?? 0.3,
+      w = params.w ?? 0.01;
     const xs = new Float64Array(N * 3);
     for (let i = 0; i < N; i++) {
       const u = [rng.normal(), rng.normal(), rng.normal()];

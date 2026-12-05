@@ -24,7 +24,12 @@ describe('1. split gain is a KL divergence', () => {
       const VR = rng.range(1e-4, 1);
       const VP = VL + VR;
       const direct = gainFromVolumes({
-        nL, nR, VL, VR, branchBits: h2plug(nL, nR), cSplit: 0,
+        nL,
+        nR,
+        VL,
+        VR,
+        branchBits: h2plug(nL, nR),
+        cSplit: 0,
       });
       const kl = n * klBits([nL / n, nR / n], [VL / VP, VR / VP]);
       assert(Math.abs(direct - kl) < 1e-8, `trial ${trial}: ${direct} vs ${kl}`);
@@ -36,15 +41,20 @@ describe('1. split gain is a KL divergence', () => {
 describe('2. multiway identity', () => {
   it('sum n_j log2(mu(D)/mu(R_j)) - N H(P) = N KL(P||Q)', () => {
     const rng = makeRng(777);
-     let maxErr = 0;
+    let maxErr = 0;
     for (let trial = 0; trial < 100; trial++) {
       const k = 2 + rng.int(6);
-      const ns = [], vs = [];
-      let N = 0, muD = 0;
+      const ns = [],
+        vs = [];
+      let N = 0,
+        muD = 0;
       for (let j = 0; j < k; j++) {
         const nj = 1 + rng.int(200);
         const vj = rng.range(1e-3, 1);
-        ns.push(nj); vs.push(vj); N += nj; muD += vj;
+        ns.push(nj);
+        vs.push(vj);
+        N += nj;
+        muD += vj;
       }
       const P = ns.map((x) => x / N);
       const Q = vs.map((x) => x / muD);
@@ -53,11 +63,11 @@ describe('2. multiway identity', () => {
       let H = 0;
       for (const p of P) H -= p * log2(p);
       lhs -= N * H;
-       const err = Math.abs(lhs - N * klBits(P, Q));
-       maxErr = Math.max(maxErr, err);
-       assert(err < 1e-7, `trial ${trial} (k=${k}): |Δ| = ${err}`);
+      const err = Math.abs(lhs - N * klBits(P, Q));
+      maxErr = Math.max(maxErr, err);
+      assert(err < 1e-7, `trial ${trial} (k=${k}): |Δ| = ${err}`);
     }
-     note(`100 random partitions (k = 2..7), max |Δ| = ${maxErr.toExponential(2)} bits`);
+    note(`100 random partitions (k = 2..7), max |Δ| = ${maxErr.toExponential(2)} bits`);
   });
 });
 
@@ -81,13 +91,26 @@ describe('5. Krichevsky-Trofimov branch code', () => {
   it('matches the product form for small n', () => {
     // KT probability of a sequence with nL ones: prod (i-1/2)/(j) factors.
     const seqs = [
-      [1, 0], [2, 0], [1, 1], [3, 1], [2, 2], [5, 3],
+      [1, 0],
+      [2, 0],
+      [1, 1],
+      [3, 1],
+      [2, 2],
+      [5, 3],
     ];
     for (const [nL, nR] of seqs) {
       // direct: product over the sequence L^nL then R^nR
-      let logp = 0, a = 0, b = 0;
-      for (let i = 0; i < nL; i++) { logp += Math.log((a + 0.5) / (a + b + 1)); a++; }
-      for (let i = 0; i < nR; i++) { logp += Math.log((b + 0.5) / (a + b + 1)); b++; }
+      let logp = 0,
+        a = 0,
+        b = 0;
+      for (let i = 0; i < nL; i++) {
+        logp += Math.log((a + 0.5) / (a + b + 1));
+        a++;
+      }
+      for (let i = 0; i < nR; i++) {
+        logp += Math.log((b + 0.5) / (a + b + 1));
+        b++;
+      }
       assertClose(kt(nL, nR), -logp / Math.LN2, 1e-9, `KT(${nL},${nR})`);
     }
   });
@@ -135,9 +158,12 @@ describe('6. piecewise-uniform equivalence (§3.2)', () => {
   it('gainAtShare agrees with gainFromVolumes', () => {
     const rng = makeRng(99);
     for (let t = 0; t < 100; t++) {
-      const nL = 1 + rng.int(200), nR = 1 + rng.int(200);
-      const VL = rng.range(1e-3, 1), VR = rng.range(1e-3, 1);
-      const bb = kt(nL, nR), c = rng.range(0, 20);
+      const nL = 1 + rng.int(200),
+        nR = 1 + rng.int(200);
+      const VL = rng.range(1e-3, 1),
+        VR = rng.range(1e-3, 1);
+      const bb = kt(nL, nR),
+        c = rng.range(0, 20);
       const a = gainAtShare(VL / (VL + VR), nL, nR, bb, c);
       const b = gainFromVolumes({ nL, nR, VL, VR, branchBits: bb, cSplit: c });
       assert(Math.abs(a - b) < 1e-8, `${a} vs ${b}`);

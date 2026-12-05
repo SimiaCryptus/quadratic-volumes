@@ -21,16 +21,24 @@ function descend(node, x) {
  * Test bits per point. Leaf probabilities use add-1/2 (KT-style) smoothing,
  * leaf measure uses the requested estimator, floored at v_eps.
  */
-export function evaluate(tree, points, idx, { d = 3, vEps, estimator = 'mid', modelBits = 0, nTrain = 1 } = {}) {
+export function evaluate(
+  tree,
+  points,
+  idx,
+  { d = 3, vEps, estimator = 'mid', modelBits = 0, nTrain = 1 } = {}
+) {
   const leaves = [...walkLeaves(tree)];
   let nTrainTotal = 0;
   for (const L of leaves) nTrainTotal += L.n;
   const denom = nTrainTotal + 0.5 * leaves.length;
   const info = new Map();
   for (const L of leaves) {
-    const V = estimator === 'upper' ? L.measure.hi
-      : estimator === 'lower' ? Math.max(L.measure.lo, vEps)
-      : 0.5 * (L.measure.lo + L.measure.hi);
+    const V =
+      estimator === 'upper'
+        ? L.measure.hi
+        : estimator === 'lower'
+          ? Math.max(L.measure.lo, vEps)
+          : 0.5 * (L.measure.lo + L.measure.hi);
     info.set(L, {
       p: (L.n + 0.5) / denom,
       V: Math.max(V, vEps),

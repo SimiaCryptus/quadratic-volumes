@@ -9,7 +9,9 @@ function fake(trueG, width, rng) {
   return {
     label: `g=${trueG.toFixed(3)}`,
     family: 'axis',
-    get frozen() { return frozen; },
+    get frozen() {
+      return frozen;
+    },
     evaluate: () => ({
       gain: { lo: trueG - w / 2, hi: trueG + w / 2 },
       label: `g=${trueG.toFixed(3)}`,
@@ -17,7 +19,10 @@ function fake(trueG, width, rng) {
       trueG,
     }),
     refine() {
-      if (w < 1e-6) { frozen = true; return 0; }
+      if (w < 1e-6) {
+        frozen = true;
+        return 0;
+      }
       w *= 0.4;
       return 10;
     },
@@ -27,7 +32,9 @@ function fake(trueG, width, rng) {
 describe('15. racing agrees with brute force', () => {
   it('picks the true argmax in the overwhelming majority of nodes', () => {
     const rng = makeRng(2027);
-    let agree = 0, total = 0, ties = 0;
+    let agree = 0,
+      total = 0,
+      ties = 0;
     for (let t = 0; t < 300; t++) {
       const k = 2 + rng.int(5);
       const gs = [];
@@ -36,9 +43,15 @@ describe('15. racing agrees with brute force', () => {
       const r = race(states, { budget: 2000, step: 50 });
       const bestTrue = Math.max(...gs);
       total++;
-      if (bestTrue <= 0) { if (!r.winner) agree++; continue; }
+      if (bestTrue <= 0) {
+        if (!r.winner) agree++;
+        continue;
+      }
       if (r.winner && Math.abs(r.winner.trueG - bestTrue) < 1e-9) agree++;
-      else if (r.winner && bestTrue - r.winner.trueG < 0.01) { agree++; ties++; }
+      else if (r.winner && bestTrue - r.winner.trueG < 0.01) {
+        agree++;
+        ties++;
+      }
     }
     note(`agreement ${agree}/${total} (${ties} near-ties accepted)`);
     assert(agree / total > 0.99, `agreement ${agree / total}`);

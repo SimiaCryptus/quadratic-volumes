@@ -10,7 +10,6 @@ export function fieldToJSON(f) {
 export function fieldFromJSON(j) {
   if (!j) return null;
   if (j.type === 'affine') return new AffineField(j.a, j.c, j.meta || {});
-  if (j.type === 'quadratic')
-    return new QuadraticField(j.Q, j.a, j.c, j.meta || {});
+  if (j.type === 'quadratic') return new QuadraticField(j.Q, j.a, j.c, j.meta || {});
   throw new Error('unknown field type ' + j.type);
 }

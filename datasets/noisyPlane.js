@@ -1,6 +1,8 @@
 // 3D analogue of idea.md §7.2: a thin slab around an oblique plane.
 
-const B0 = 0.3, BX = 0.4, BY = -0.2;
+const B0 = 0.3,
+  BX = 0.4,
+  BY = -0.2;
 
 export default {
   id: 'noisy-plane',
@@ -12,10 +14,13 @@ export default {
     const xs = new Float64Array(N * 3);
     let i = 0;
     while (i < N) {
-      const x = rng.uniform(), y = rng.uniform();
+      const x = rng.uniform(),
+        y = rng.uniform();
       const z = B0 + BX * x + BY * y + w * (2 * rng.uniform() - 1);
       if (z < 0 || z > 1) continue;
-      xs[i * 3] = x; xs[i * 3 + 1] = y; xs[i * 3 + 2] = z;
+      xs[i * 3] = x;
+      xs[i * 3 + 1] = y;
+      xs[i * 3 + 2] = z;
       i++;
     }
     return xs;

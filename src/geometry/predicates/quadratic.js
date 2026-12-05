@@ -64,8 +64,7 @@ export class QuadraticField {
     this.meta = meta;
 
     const H = zeros(d);
-    for (let i = 0; i < d; i++)
-      for (let j = 0; j < d; j++) H[i][j] = this.Q[i][j] + this.Q[j][i];
+    for (let i = 0; i < d; i++) for (let j = 0; j < d; j++) H[i][j] = this.Q[i][j] + this.Q[j][i];
     this.H = H;
 
     const { values, vectors } = symEig(H);
@@ -98,8 +97,7 @@ export class QuadraticField {
     let nz = Math.abs(c) > 1e-14 ? 1 : 0;
     for (let i = 0; i < d; i++) if (Math.abs(this.a[i]) > 1e-14) nz++;
     for (let i = 0; i < d; i++)
-      for (let j = i; j < d; j++)
-        if (Math.abs(this.H[i][j]) > 1e-14) nz++;
+      for (let j = i; j < d; j++) if (Math.abs(this.H[i][j]) > 1e-14) nz++;
     this.nonzeros = nz;
     this.paramCount = meta.paramCount ?? nz;
   }

@@ -8,10 +8,13 @@ export default {
     noise: { value: 0.005, min: 0, max: 0.05, step: 0.001 },
   },
   generate(params, rng, N = 20000) {
-    const R = params.R ?? 0.3, r = params.r ?? 0.1, s = params.noise ?? 0.005;
+    const R = params.R ?? 0.3,
+      r = params.r ?? 0.1,
+      s = params.noise ?? 0.005;
     const xs = new Float64Array(N * 3);
     for (let i = 0; i < N; i++) {
-      const a = 2 * Math.PI * rng.uniform(), b = 2 * Math.PI * rng.uniform();
+      const a = 2 * Math.PI * rng.uniform(),
+        b = 2 * Math.PI * rng.uniform();
       const rr = r + s * rng.normal();
       xs[i * 3] = 0.5 + (R + rr * Math.cos(b)) * Math.cos(a);
       xs[i * 3 + 1] = 0.5 + (R + rr * Math.cos(b)) * Math.sin(a);

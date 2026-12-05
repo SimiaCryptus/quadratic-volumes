@@ -27,11 +27,18 @@ export function profile(tree, { vEps = Math.pow(2, -30) } = {}) {
       const Vc = V == null ? Vparent : floor(V);
       const drop = log2(floor(Vparent)) - log2(Vc);
       walk(
-        child, Vc,
-        steps.concat([{
-          depth: node.depth, family: node.family, side,
-          drop, cost: node.cost, label: node.label,
-        }]),
+        child,
+        Vc,
+        steps.concat([
+          {
+            depth: node.depth,
+            family: node.family,
+            side,
+            drop,
+            cost: node.cost,
+            label: node.label,
+          },
+        ]),
         cumCost + node.cost
       );
     };
@@ -39,9 +46,10 @@ export function profile(tree, { vEps = Math.pow(2, -30) } = {}) {
     goto(node.right, vr, 'R');
   };
 
-  const V0 = tree.type === 'leaf'
-    ? mid(tree.measure) ?? 1
-    : (mid(tree.VL) ?? 0) + (mid(tree.VR) ?? 0) || 1;
+  const V0 =
+    tree.type === 'leaf'
+      ? (mid(tree.measure) ?? 1)
+      : (mid(tree.VL) ?? 0) + (mid(tree.VR) ?? 0) || 1;
   walk(tree, floor(V0), [], 0);
 
   // "collapses" = steps whose drop is large relative to their price

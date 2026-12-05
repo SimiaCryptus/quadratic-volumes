@@ -38,29 +38,30 @@ export function symEig(Ain, iters = 100, tol = 1e-12) {
   for (let i = 0; i < n; i++) V[i][i] = 1;
   for (let sweep = 0; sweep < iters; sweep++) {
     let off = 0;
-    for (let p = 0; p < n; p++)
-      for (let q = p + 1; q < n; q++) off += A[p][q] * A[p][q];
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] * A[p][q];
     if (off < tol) break;
     for (let p = 0; p < n; p++) {
       for (let q = p + 1; q < n; q++) {
         if (Math.abs(A[p][q]) < 1e-300) continue;
         const theta = (A[q][q] - A[p][p]) / (2 * A[p][q]);
-        const t =
-          Math.sign(theta || 1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+        const t = Math.sign(theta || 1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
         const c = 1 / Math.sqrt(t * t + 1);
         const s = t * c;
         for (let k = 0; k < n; k++) {
-          const akp = A[k][p], akq = A[k][q];
+          const akp = A[k][p],
+            akq = A[k][q];
           A[k][p] = c * akp - s * akq;
           A[k][q] = s * akp + c * akq;
         }
         for (let k = 0; k < n; k++) {
-          const apk = A[p][k], aqk = A[q][k];
+          const apk = A[p][k],
+            aqk = A[q][k];
           A[p][k] = c * apk - s * aqk;
           A[q][k] = s * apk + c * aqk;
         }
         for (let k = 0; k < n; k++) {
-          const vkp = V[k][p], vkq = V[k][q];
+          const vkp = V[k][p],
+            vkq = V[k][q];
           V[k][p] = c * vkp - s * vkq;
           V[k][q] = s * vkp + c * vkq;
         }
@@ -92,8 +93,7 @@ export function inverseSym(A, ridge = 1e-9) {
   for (let k = 0; k < n; k++) {
     const lam = Math.max(values[k], ridge);
     const v = vectors[k];
-    for (let i = 0; i < n; i++)
-      for (let j = 0; j < n; j++) out[i][j] += (v[i] * v[j]) / lam;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) out[i][j] += (v[i] * v[j]) / lam;
   }
   return out;
 }

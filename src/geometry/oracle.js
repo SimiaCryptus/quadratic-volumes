@@ -13,9 +13,9 @@ import { measurePolytope, isPolytopeRegion } from './polytope.js';
 import { measureMC } from './monteCarlo.js';
 
 const DEFAULTS = {
-  maxBoxes: 20000,     // subdivision budget (boxes created)
-  minWidth: 1 / 1024,  // resolution floor on box side length
-  collect: false,      // return the IN / UNKNOWN box lists
+  maxBoxes: 20000, // subdivision budget (boxes created)
+  minWidth: 1 / 1024, // resolution floor on box side length
+  collect: false, // return the IN / UNKNOWN box lists
 };
 
 export const METHODS = ['boxes', 'monteCarlo', 'polytope'];
@@ -45,7 +45,11 @@ export function measureBoxes(region, opts = {}) {
   let vUnk = 0;
   let created = 1;
 
-  const seed = classify(cons, cons.map((_, i) => i), region.box);
+  const seed = classify(
+    cons,
+    cons.map((_, i) => i),
+    region.box
+  );
   if (seed.status === IN) {
     const v = boxVolume(region.box);
     if (o.collect) boxesIn.push(region.box);
@@ -120,8 +124,8 @@ export function measure(region, opts = {}) {
 export function conditional(regionA, regionB, opts = {}) {
   const ab = measure(regionA.withAll(regionB.constraints), opts);
   const b = measure(regionB, opts);
-  const kind = ab.kind === 'probabilistic' || b.kind === 'probabilistic'
-    ? 'probabilistic' : 'certified';
+  const kind =
+    ab.kind === 'probabilistic' || b.kind === 'probabilistic' ? 'probabilistic' : 'certified';
   if (b.hi <= 0) return { lo: 0, hi: 1, kind };
   return {
     lo: b.hi > 0 ? ab.lo / b.hi : 0,

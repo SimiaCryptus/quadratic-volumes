@@ -12,9 +12,7 @@ import { recover } from '../tree/recovery.js';
 import { sampleFromTreeDetailed } from '../tree/sample.js';
 import { mdlHistogram } from '../baselines/mdlHistogram.js';
 import { kdeBaseline } from '../baselines/kde.js';
-import {
-  countNodes, treeText, walkLeaves, collectSplits, collectLeafBoxes,
-} from '../tree/node.js';
+import { countNodes, treeText, walkLeaves, collectSplits, collectLeafBoxes } from '../tree/node.js';
 
 function trainOnce(xs, cfg, vEps, trainIdx, onEvent, multiplier) {
   return trainTree(xs, {
@@ -27,8 +25,8 @@ function trainOnce(xs, cfg, vEps, trainIdx, onEvent, multiplier) {
     slabs: cfg.slabs !== false,
     protocol: cfg.protocol || 'fullSample',
     holdoutFrac: cfg.protocol === 'conditional' ? 0.5 : 0.5,
-     integrator: cfg.integrator || 'boxes',
-     mcSamples: cfg.mcSamples ?? 4000,
+    integrator: cfg.integrator || 'boxes',
+    mcSamples: cfg.mcSamples ?? 4000,
     complexityMultiplier: multiplier,
     measureOpts: { maxBoxes: 40000, minWidth: 1 / 64, collect: true },
     treeOpts: { maxBoxes: 60000, minWidth: 1 / 64, initialBoxes: 4000 },
@@ -54,27 +52,41 @@ self.onmessage = (e) => {
     const testIdx = Array.from(parts.second);
 
     const t0 = performance.now();
-    const { tree, stats } = trainOnce(xs, cfg, vEps, trainIdx, (ev) => {
-      if (ev.type === 'accepted') {
-        postMessage({
-          type: MSG.PROGRESS,
-          text: `d${ev.depth} ${ev.best.family}: ${ev.best.label} ` +
-                `G∈[${ev.best.gain.lo.toFixed(2)}, ${ev.best.gain.hi.toFixed(2)}]`,
-        });
-      } else if (ev.type === 'raceStep') {
-        postMessage({ type: MSG.RACE, bars: ev.bars, note: `d${ev.depth} ${ev.note}` });
-      }
-    }, cfg.complexityMultiplier ?? 1);
+    const { tree, stats } = trainOnce(
+      xs,
+      cfg,
+      vEps,
+      trainIdx,
+      (ev) => {
+        if (ev.type === 'accepted') {
+          postMessage({
+            type: MSG.PROGRESS,
+            text:
+              `d${ev.depth} ${ev.best.family}: ${ev.best.label} ` +
+              `G∈[${ev.best.gain.lo.toFixed(2)}, ${ev.best.gain.hi.toFixed(2)}]`,
+          });
+        } else if (ev.type === 'raceStep') {
+          postMessage({ type: MSG.RACE, bars: ev.bars, note: `d${ev.depth} ${ev.note}` });
+        }
+      },
+      cfg.complexityMultiplier ?? 1
+    );
     const ms = performance.now() - t0;
 
     const evTest = evaluate(tree, xs, testIdx, {
-      vEps, modelBits: stats.modelBits, nTrain: trainIdx.length,
+      vEps,
+      modelBits: stats.modelBits,
+      nTrain: trainIdx.length,
     });
     const evTrain = evaluate(tree, xs, trainIdx, {
-      vEps, modelBits: stats.modelBits, nTrain: trainIdx.length,
+      vEps,
+      modelBits: stats.modelBits,
+      nTrain: trainIdx.length,
     });
     const evTestUpper = evaluate(tree, xs, testIdx, {
-      vEps, estimator: 'upper', modelBits: stats.modelBits,
+      vEps,
+      estimator: 'upper',
+      modelBits: stats.modelBits,
       nTrain: trainIdx.length,
     });
 
@@ -88,7 +100,9 @@ self.onmessage = (e) => {
       baselines.push(kdeBaseline(xs, trainIdx, testIdx, { vEps }));
       const det = trainOnce(xs, { ...cfg, families: ['axis'] }, vEps, trainIdx, null, 1);
       const detEv = evaluate(tree === det.tree ? tree : det.tree, xs, testIdx, {
-        vEps, modelBits: det.stats.modelBits, nTrain: trainIdx.length,
+        vEps,
+        modelBits: det.stats.modelBits,
+        nTrain: trainIdx.length,
       });
       baselines.push({
         name: 'axis DET (same codec)',
@@ -104,7 +118,9 @@ self.onmessage = (e) => {
       for (const lam of [0.25, 0.5, 1, 2, 4, 8]) {
         const r = trainOnce(xs, cfg, vEps, trainIdx, null, lam);
         const ee = evaluate(r.tree, xs, testIdx, {
-          vEps, modelBits: r.stats.modelBits, nTrain: trainIdx.length,
+          vEps,
+          modelBits: r.stats.modelBits,
+          nTrain: trainIdx.length,
         });
         curve.push({
           lambda: lam,
@@ -112,7 +128,10 @@ self.onmessage = (e) => {
           splits: r.stats.splits,
           testBits: ee.bitsPerPoint,
         });
-        postMessage({ type: MSG.PROGRESS, text: `curve λ=${lam}: ${ee.bitsPerPoint.toFixed(3)} bits/pt` });
+        postMessage({
+          type: MSG.PROGRESS,
+          text: `curve λ=${lam}: ${ee.bitsPerPoint.toFixed(3)} bits/pt`,
+        });
       }
     }
 
@@ -121,7 +140,9 @@ self.onmessage = (e) => {
     const leafIds = new Int32Array(N);
     const x = new Float64Array(3);
     for (let i = 0; i < N; i++) {
-      x[0] = xs[i * 3]; x[1] = xs[i * 3 + 1]; x[2] = xs[i * 3 + 2];
+      x[0] = xs[i * 3];
+      x[1] = xs[i * 3 + 1];
+      x[2] = xs[i * 3 + 2];
       leafIds[i] = leafIndex.get(descend(tree, x));
     }
 
@@ -129,24 +150,29 @@ self.onmessage = (e) => {
     const { boxes, boxLeafIds } = collectLeafBoxes(tree);
     const points = Float32Array.from(xs);
     const counts = countNodes(tree);
-     const sieve = sampleFromTreeDetailed(
-       tree,
-       Math.max(0, Math.round(cfg.sampleCount ?? 8000)),
-       makeRng(cfg.seed + 7717)
-     );
-     const sampled = sieve.points;
-     postMessage({
-       type: MSG.PROGRESS,
-       text: `sieve: ${sieve.stats.drawn}/${sieve.stats.requested} pts over ` +
-             `${sieve.stats.leaves} leaves, acceptance ` +
-             `${(100 * sieve.stats.acceptance).toFixed(1)}%` +
-             (sieve.stats.shortfall ? `, shortfall ${sieve.stats.shortfall}` : ''),
-     });
+    const sieve = sampleFromTreeDetailed(
+      tree,
+      Math.max(0, Math.round(cfg.sampleCount ?? 8000)),
+      makeRng(cfg.seed + 7717)
+    );
+    const sampled = sieve.points;
+    postMessage({
+      type: MSG.PROGRESS,
+      text:
+        `sieve: ${sieve.stats.drawn}/${sieve.stats.requested} pts over ` +
+        `${sieve.stats.leaves} leaves, acceptance ` +
+        `${(100 * sieve.stats.acceptance).toFixed(1)}%` +
+        (sieve.stats.shortfall ? `, shortfall ${sieve.stats.shortfall}` : ''),
+    });
 
     postMessage(
       {
         type: MSG.DONE,
-         points, leafIds, boxes, boxLeafIds, sampled,
+        points,
+        leafIds,
+        boxes,
+        boxLeafIds,
+        sampled,
         splits: collectSplits(tree),
         text: treeText(tree),
         stats: { ...stats, ...counts, ms, nTrain: trainIdx.length, nTest: testIdx.length },
@@ -159,12 +185,11 @@ self.onmessage = (e) => {
         codim: estimatedCodim(paths),
         recovery: recover(tree, ds.truth),
         baseline: 3 * cfg.epsK,
-         integrator: cfg.integrator || 'boxes',
+        integrator: cfg.integrator || 'boxes',
       },
-       [points.buffer, leafIds.buffer, boxes.buffer, boxLeafIds.buffer,
-        sampled.buffer]
+      [points.buffer, leafIds.buffer, boxes.buffer, boxLeafIds.buffer, sampled.buffer]
     );
   } catch (err) {
-    postMessage({ type: MSG.ERROR, text: String(err && err.stack || err) });
+    postMessage({ type: MSG.ERROR, text: String((err && err.stack) || err) });
   }
 };
